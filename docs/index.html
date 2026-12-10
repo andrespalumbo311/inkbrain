@@ -11,10 +11,10 @@
   </script>
   <title>InkBrain — M5Stack PaperMono AI Voice Notes &amp; Second Brain</title>
   <style>
-    @layer reset, base, theme, components, utilities;
+    @layer reset, base, theme, components;
 
     @layer reset {
-      html, body, main, section, header, nav, article, aside, footer, div, button, h1, h2, h3, p, ul, li, span, a, pre, code {
+      html, body, main, section, header, nav, article, footer, div, button, h1, h2, h3, p, ul, li, span, a, pre, code, img {
         box-sizing: border-box;
       }
       body, h1, h2, h3, p, ul, pre {
@@ -35,13 +35,8 @@
     @layer theme {
       :root {
         color-scheme: light dark;
-
-        &:has(> head > meta[name="color-scheme"][content="dark"]) {
-          color-scheme: dark;
-        }
-        &:has(> head > meta[name="color-scheme"][content="light"]) {
-          color-scheme: light;
-        }
+        &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+        &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 
         --bg: light-dark(#f2f1ec, #121312);
         --surface: light-dark(#ffffff, #1b1c1b);
@@ -51,22 +46,12 @@
         --border: light-dark(#d4d2c9, #333532);
         --accent: light-dark(#181816, #ededeb);
         --accent-ink: light-dark(#ffffff, #141514);
-
-        --epd-p00: #F2F2EE;
-        --epd-l33: #DADAD3;
-        --epd-d66: #686862;
-        --epd-k100: #181818;
-        --epd-scale: 0.62;
+        --warn-bg: light-dark(#fef3c7, #2b230f);
+        --warn-border: light-dark(#f59e0b, #b45309);
+        --warn-ink: light-dark(#78350f, #fde68a);
 
         --font-sans: "Inter", system-ui, -apple-system, sans-serif;
         --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-      }
-
-      :root[data-epd-polarity="dark"] {
-        --epd-p00: #181818;
-        --epd-l33: #343430;
-        --epd-d66: #A4A49D;
-        --epd-k100: #F2F2EE;
       }
     }
 
@@ -90,11 +75,10 @@
         border-bottom: 1px solid var(--border);
       }
       .nav-inner {
-        max-width: 1180px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 0.9rem 1.5rem;
+        padding: 0.85rem 1.5rem;
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
@@ -105,225 +89,205 @@
         letter-spacing: -0.02em;
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.55rem;
       }
       .brand-tag {
         font-family: var(--font-mono);
         font-size: 0.72rem;
-        padding: 0.15rem 0.5rem;
+        padding: 0.15rem 0.45rem;
         border-radius: 999px;
         border: 1px solid var(--border);
         color: var(--muted);
       }
       .nav-links {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 0.75rem;
+        gap: 1rem;
+        flex-wrap: wrap;
       }
       .nav-link {
         font-size: 0.88rem;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--muted);
-        padding: 0.35rem 0.6rem;
-        border-radius: 0.45rem;
       }
-      .nav-link:hover { color: var(--ink); background: var(--surface-2); }
-      .btn-ctrl {
-        padding: 0.4rem 0.8rem;
-        border-radius: 0.5rem;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        font-size: 0.82rem;
-        font-weight: 600;
-      }
+      .nav-link:hover { color: var(--ink); }
 
       .container {
-        max-width: 1180px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 2.5rem 1.5rem 4rem;
+        padding: 2.5rem 1.5rem 4.5rem;
+      }
+
+      .status-banner {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-ink);
+        border-radius: 0.75rem;
+        padding: 0.85rem 1.15rem;
+        font-size: 0.88rem;
+        margin-bottom: 2.25rem;
       }
 
       .hero {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 2.5rem;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 2.75rem;
         align-items: center;
-        margin-bottom: 4rem;
+        margin-bottom: 4.5rem;
       }
+      @media (max-width: 880px) {
+        .hero { grid-template-columns: 1fr; gap: 2.25rem; }
+      }
+
       .hero-kicker {
         font-family: var(--font-mono);
-        font-size: 0.8rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-size: 0.78rem;
         color: var(--muted);
-        margin-bottom: 0.6rem;
+        margin-bottom: 0.75rem;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
       }
       .hero h1 {
-        font-size: clamp(2rem, 4vw, 3rem);
+        font-size: clamp(2rem, 4.2vw, 3.1rem);
         line-height: 1.08;
         letter-spacing: -0.03em;
         margin-bottom: 1rem;
       }
       .hero p {
-        font-size: 1.04rem;
+        font-size: 1.02rem;
         color: var(--muted);
-        margin-bottom: 1.5rem;
         max-width: 52ch;
+        margin-bottom: 1.5rem;
       }
       .hero-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 0.75rem;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1.75rem;
       }
       .btn-primary {
-        padding: 0.7rem 1.25rem;
-        border-radius: 0.6rem;
         background: var(--accent);
         color: var(--accent-ink);
-        font-weight: 700;
-        font-size: 0.92rem;
-      }
-      .btn-secondary {
-        padding: 0.7rem 1.25rem;
-        border-radius: 0.6rem;
-        border: 1px solid var(--border);
-        background: var(--surface);
         font-weight: 600;
         font-size: 0.92rem;
+        padding: 0.68rem 1.2rem;
+        border-radius: 0.65rem;
       }
-
-      .demo-controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.6rem;
+      .btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-weight: 600;
+        font-size: 0.92rem;
+        padding: 0.68rem 1.2rem;
+        border-radius: 0.65rem;
       }
-      .segmented {
-        display: inline-flex;
-        background: var(--surface-2);
+      .btn-ctrl {
+        background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 0.55rem;
-        padding: 0.2rem;
-        gap: 0.2rem;
-      }
-      .seg-btn {
         padding: 0.35rem 0.75rem;
-        border-radius: 0.4rem;
-        font-size: 0.82rem;
-        font-weight: 650;
-        color: var(--muted);
-        &[aria-pressed="true"] {
-          background: var(--accent);
-          color: var(--accent-ink);
-        }
+        font-size: 0.8rem;
+        font-weight: 600;
       }
 
-      /* Realistic CAD PaperMono Shell */
+      .screen-picker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: center;
+      }
+      .screen-pill {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.36rem 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--muted);
+        transition: background 0.15s, color 0.15s;
+      }
+      .screen-pill[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+
+      /* PaperMono Hardware Bezel */
       .device-wrap {
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
       }
       .device-stage {
         position: relative;
-        width: calc(576px * var(--epd-scale));
-        height: calc(935px * var(--epd-scale));
-        padding: calc(45px * var(--epd-scale)) calc(48px * var(--epd-scale)) calc(90px * var(--epd-scale)) calc(48px * var(--epd-scale));
-        border-radius: calc(28px * var(--epd-scale));
-        background: #d6d6d2;
-        box-shadow:
-          inset 0 0 0 calc(2px * var(--epd-scale)) #e6e6e2,
-          inset 0 0 0 calc(7px * var(--epd-scale)) #c8c8c3,
-          0 20px 44px rgba(0, 0, 0, 0.2);
+        background: #232321;
+        padding: 18px 16px 22px;
+        border-radius: 26px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        border: 1px solid #3a3a36;
       }
       .hw-btn {
         position: absolute;
-        left: calc(-6px * var(--epd-scale));
-        width: calc(7px * var(--epd-scale));
-        background: #636360;
-        border-radius: calc(3px * var(--epd-scale)) 0 0 calc(3px * var(--epd-scale));
+        left: -5px;
+        width: 5px;
+        background: #4a4a44;
+        border-radius: 3px 0 0 3px;
       }
-      .hw-btn-a { top: calc(71px * var(--epd-scale)); height: calc(90px * var(--epd-scale)); }
-      .hw-btn-b { top: calc(182px * var(--epd-scale)); height: calc(90px * var(--epd-scale)); }
-      .hw-btn-pwr { top: calc(478px * var(--epd-scale)); height: calc(90px * var(--epd-scale)); background: #d84e32; }
-      .hw-led {
+      .hw-btn-a { top: 68px; height: 46px; }
+      .hw-btn-b { top: 128px; height: 46px; }
+      .hw-btn-pwr {
         position: absolute;
-        left: calc(-1px * var(--epd-scale));
-        top: calc(343px * var(--epd-scale));
-        width: calc(3px * var(--epd-scale));
-        height: calc(64px * var(--epd-scale));
-        background: #b59ab0;
+        right: -5px;
+        top: 84px;
+        width: 5px;
+        height: 34px;
+        background: #4a4a44;
+        border-radius: 0 3px 3px 0;
       }
       .hw-usbc {
         position: absolute;
-        bottom: calc(-1px * var(--epd-scale));
-        left: calc(84px * var(--epd-scale));
-        width: calc(76px * var(--epd-scale));
-        height: calc(4px * var(--epd-scale));
-        background: #555551;
+        bottom: -2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 34px;
+        height: 4px;
+        background: #141412;
+        border-radius: 2px;
       }
       .epd-viewport {
-        width: calc(480px * var(--epd-scale));
-        height: calc(800px * var(--epd-scale));
+        width: 300px;
+        height: 500px;
+        border-radius: 10px;
         overflow: hidden;
-        border-radius: calc(2px * var(--epd-scale));
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.22);
+        background: #f2f2ee;
+        border: 2px solid #111110;
       }
-      .epd-screen {
-        width: 480px;
-        height: 800px;
-        transform: scale(var(--epd-scale));
-        transform-origin: top left;
-        background: var(--epd-p00);
-        color: var(--epd-k100);
+      .epd-viewport img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        image-rendering: crisp-edges;
+        transition: filter 0.2s ease;
+      }
+      :root[data-epd-polarity="dark"] .epd-viewport img {
+        filter: invert(1) contrast(0.95);
+      }
+      .epd-caption {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--muted);
         display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        align-items: center;
+        gap: 0.75rem;
       }
-      .epd-screen[hidden] { display: none; }
-
-      /* Shared Mockup UI */
-      .epd-mono { font-family: var(--font-mono); }
-      .epd-muted { color: var(--epd-d66); }
-      .epd-ico { width: 22px; height: 22px; flex-shrink: 0; }
-      .epd-ico-sm { width: 16px; height: 16px; }
-      .epd-ico-lg { width: 28px; height: 28px; }
-      .epd-inline { display: inline-flex; align-items: center; gap: 8px; }
-      .f1-screen { padding: 18px 20px 20px; gap: 16px; }
-      .f1-upper-edge { display: grid; grid-template-columns: 206px 1fr; gap: 12px; height: 218px; margin-left: -20px; flex-shrink: 0; }
-      .f1-edge-cluster { background: var(--epd-k100); color: var(--epd-p00); border-radius: 0 8px 8px 0; padding: 14px 14px 14px 20px; display: flex; flex-direction: column; justify-content: space-between; }
-      .f1-cluster-row { display: flex; flex-direction: column; gap: 3px; }
-      .f1-cluster-row.ticked { border-left: 3px solid var(--epd-p00); padding-left: 9px; }
-      .f1-divider-l33 { height: 2px; background: var(--epd-l33); width: 100%; }
-      .hw-kicker { font-family: var(--font-mono); font-size: 13px; opacity: 0.85; }
-      .hw-title { font-size: 25px; font-weight: 700; line-height: 1.1; }
-      .f1-right-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-      .statusbar { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 14px; font-weight: 600; height: 44px; padding: 0 14px; background: var(--epd-l33); border-radius: 6px; }
-      .v1-ask-pad { flex: 1; background: var(--epd-p00); border: 2px solid var(--epd-k100); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; }
-
-      .v6-deck { background: var(--epd-k100); color: var(--epd-p00); padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 12px; height: 242px; flex-shrink: 0; }
-      .statusbar-dark { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 14px; font-weight: 600; height: 34px; padding-bottom: 8px; border-bottom: 1.5px solid var(--epd-d66); }
-      .v6-deck-grid { display: grid; grid-template-columns: 184px 1fr; gap: 14px; flex: 1; }
-      .v6-btn-col { display: flex; flex-direction: column; justify-content: space-between; border-right: 1.5px solid var(--epd-d66); padding-right: 14px; }
-      .v6-ask-pad-full { flex: 1; background: var(--epd-p00); color: var(--epd-k100); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; }
-      .v6-paper { flex: 1; padding: 18px 20px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-
-      .agenda-open { padding: 4px 2px 0; flex: 1; display: flex; flex-direction: column; gap: 13px; }
-      .agenda-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 14px; color: var(--epd-d66); border-bottom: 1.5px solid var(--epd-k100); padding-bottom: 8px; }
-      .agenda-item { display: flex; gap: 12px; align-items: baseline; font-size: 22px; font-weight: 500; }
-      .agenda-row-line { padding-bottom: 11px; border-bottom: 1px solid var(--epd-l33); }
-      .agenda-time { font-family: var(--font-mono); font-size: 17px; color: var(--epd-d66); width: 62px; flex-shrink: 0; }
-      .agenda-check { width: 22px; height: 22px; border: 2px solid var(--epd-k100); border-radius: 3px; flex-shrink: 0; }
-      .agenda-check.done-ico { background: var(--epd-k100); color: var(--epd-p00); display: inline-flex; align-items: center; justify-content: center; }
-      .foot-btn { border: 1.5px solid var(--epd-k100); border-radius: 6px; padding: 16px 12px; font-size: 21px; font-weight: 700; text-align: center; }
 
       /* Sections */
       .section-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
       .features-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
         gap: 1.25rem;
         margin-bottom: 4rem;
       }
@@ -356,17 +320,6 @@
   </style>
 </head>
 <body>
-  <svg aria-hidden="true" style="position:absolute; width:0; height:0; overflow:hidden;">
-    <symbol id="ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></symbol>
-    <symbol id="ico-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><polyline points="16 16 21 16 21 21"/></symbol>
-    <symbol id="ico-ask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 8.5a2.5 2.5 0 0 1 4.8.8c0 1.5-2.3 2-2.3 3"/><circle cx="12" cy="14.5" r="0.6" fill="currentColor"/></symbol>
-    <symbol id="ico-bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 22 12 2 17.5 6.5 6.5 17.5"/></symbol>
-    <symbol id="ico-bat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="17" height="10" rx="2"/><rect x="4.5" y="9.5" width="10.5" height="5" fill="currentColor" stroke="none"/><line x1="22" y1="10" x2="22" y2="14"/></symbol>
-    <symbol id="ico-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
-    <symbol id="ico-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
-    <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
-  </svg>
-
   <header class="nav-bar">
     <div class="nav-inner">
       <div class="brand">
@@ -375,7 +328,8 @@
       <nav class="nav-links">
         <a class="nav-link" href="#features">Features</a>
         <a class="nav-link" href="#setup">Quick Start</a>
-        <a class="nav-link" href="design-language.md">Design Spec</a>
+        <a class="nav-link" href="https://github.com/andrespalumbo311/inkbrain/blob/main/docs/design-language.md">Design Spec</a>
+        <a class="nav-link" href="https://github.com/andrespalumbo311/inkbrain/blob/main/BACKEND_API_SPEC.md">Backend API</a>
         <a class="nav-link" href="https://github.com/andrespalumbo311/inkbrain">GitHub</a>
         <button class="btn-ctrl" id="themeToggleBtn">Theme</button>
       </nav>
@@ -383,112 +337,44 @@
   </header>
 
   <main class="container">
+    <div class="status-banner">
+      <strong>Pre-hardware status:</strong> InkBrain has not yet been tested on real <strong>M5Stack PaperMono (C153)</strong> hardware — physical device testing is planned for <strong>mid-December 2026</strong>. The screens below are pixel-exact <code>480×800</code> dumps from the real C++ firmware framebuffer simulator.
+    </div>
+
     <section class="hero">
       <div>
         <div class="hero-kicker">ESP32-S3 · 480×800 E-Ink · Android BLE Bridge</div>
         <h1>Your pocket AI Second Brain on E-Ink.</h1>
         <p>InkBrain turns the <strong>M5Stack PaperMono (C153)</strong> into an instant-capture voice recorder, offline-first Markdown vault reader, and secure BLE-synced AI assistant that lasts days on a single charge.</p>
         <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/andrespalumbo311/inkbrain/releases">Latest Release</a>
-          <a class="btn-secondary" href="architecture.md">Architecture &amp; BLE Spec</a>
+          <a class="btn-primary" href="https://github.com/andrespalumbo311/inkbrain/releases">Download v1.0.0</a>
+          <a class="btn-secondary" href="https://github.com/andrespalumbo311/inkbrain/blob/main/docs/architecture.md">Architecture &amp; BLE Spec</a>
         </div>
-        <div class="demo-controls">
-          <div class="segmented" role="group" aria-label="Firmware UI Theme">
-            <button class="seg-btn" data-theme="edge" aria-pressed="true">UI: Edge</button>
-            <button class="seg-btn" data-theme="deck" aria-pressed="false">UI: Deck</button>
-          </div>
-          <button class="btn-ctrl" id="epdPolarityBtn">E-Ink: Light</button>
+        <div class="screen-picker" role="group" aria-label="Firmware Screen Preview">
+          <button class="screen-pill" data-src="screenshots/ui_home.png" data-label="Home · Open Agenda" aria-pressed="true">Home</button>
+          <button class="screen-pill" data-src="screenshots/ui_recording.png" data-label="Recording · 80 MHz" aria-pressed="false">Recording</button>
+          <button class="screen-pill" data-src="screenshots/ui_ask.png" data-label="ASK · Push-to-Talk" aria-pressed="false">Ask</button>
+          <button class="screen-pill" data-src="screenshots/ui_ask_reply.png" data-label="ASK · Full-Screen Reply" aria-pressed="false">Reply</button>
+          <button class="screen-pill" data-src="screenshots/ui_control_center.png" data-label="Nav A · Control Center" aria-pressed="false">Control Center</button>
+          <button class="screen-pill" data-src="screenshots/ui_vault.png" data-label="Vault · Archive" aria-pressed="false">Vault</button>
+          <button class="screen-pill" data-src="screenshots/ui_markdown.png" data-label="TTF Markdown Reader" aria-pressed="false">Markdown</button>
+          <button class="screen-pill" data-src="screenshots/ui_ota.png" data-label="OTA Multi-Boot Slots" aria-pressed="false">OTA</button>
         </div>
       </div>
 
       <div class="device-wrap">
         <div class="device-stage">
-          <div class="hw-btn hw-btn-a"></div>
-          <div class="hw-btn hw-btn-b"></div>
-          <div class="hw-led"></div>
-          <div class="hw-btn hw-btn-pwr"></div>
+          <div class="hw-btn hw-btn-a" title="BtnA: REC / Hold ASK"></div>
+          <div class="hw-btn hw-btn-b" title="BtnB: SYNC / Highlight"></div>
+          <div class="hw-btn-pwr" title="Power"></div>
           <div class="hw-usbc"></div>
           <div class="epd-viewport">
-            <!-- EDGE THEME -->
-            <div class="epd-screen f1-screen" id="screen-edge">
-              <div class="f1-upper-edge">
-                <div class="f1-edge-cluster">
-                  <div class="f1-cluster-row ticked">
-                    <span class="hw-title epd-inline"><svg class="epd-ico"><use href="#ico-mic"/></svg>REC</span>
-                    <span class="hw-kicker">◀ BTNA · HOLD ASK</span>
-                  </div>
-                  <div class="f1-divider-l33"></div>
-                  <div class="f1-cluster-row ticked">
-                    <span class="hw-kicker">◀ BTNB · Q:02</span>
-                    <span class="hw-title epd-inline"><svg class="epd-ico"><use href="#ico-sync"/></svg>SYNC</span>
-                  </div>
-                </div>
-                <div class="f1-right-col">
-                  <div class="statusbar">
-                    <span>15:42</span>
-                    <span class="epd-inline" style="gap:6px;"><svg class="epd-ico epd-ico-sm"><use href="#ico-bat"/></svg>87% <svg class="epd-ico epd-ico-sm"><use href="#ico-bt"/></svg>▾</span>
-                  </div>
-                  <div class="v1-ask-pad">
-                    <span class="hw-kicker">VOICE Q&amp;A</span>
-                    <span class="epd-inline" style="gap:10px; font-size:36px; font-weight:700;"><svg class="epd-ico epd-ico-lg"><use href="#ico-ask"/></svg>ASK</span>
-                    <span class="epd-mono epd-muted" style="font-size:14px;">2 replies -></span>
-                  </div>
-                </div>
-              </div>
-              <div class="agenda-open">
-                <div class="agenda-head">
-                  <span class="epd-inline" style="gap:6px;"><svg class="epd-ico epd-ico-sm"><use href="#ico-cal"/></svg>TODAY · AGENDA &amp; TASKS</span>
-                  <span>OPEN</span>
-                </div>
-                <div class="agenda-item agenda-row-line"><span class="agenda-time">16:30</span><span>Supplier call</span></div>
-                <div class="agenda-item agenda-row-line"><span class="agenda-time">18:00</span><span>Dentist checkup</span></div>
-                <div class="agenda-item agenda-row-line"><div class="agenda-check"></div><span>Send weekly report</span></div>
-                <div class="agenda-item"><div class="agenda-check done-ico"><svg class="epd-ico epd-ico-sm"><use href="#ico-check"/></svg></div><span class="epd-muted">Server backup check</span></div>
-              </div>
-              <div class="foot-btn"><span class="epd-inline" style="justify-content:center;"><svg class="epd-ico"><use href="#ico-vault"/></svg>NOTES</span></div>
-            </div>
-
-            <!-- DECK THEME -->
-            <div class="epd-screen" id="screen-deck" hidden>
-              <div class="v6-deck">
-                <div class="statusbar-dark">
-                  <span>INKBRAIN · 15:42</span>
-                  <span class="epd-inline" style="gap:6px;"><svg class="epd-ico epd-ico-sm"><use href="#ico-bat"/></svg>87% <svg class="epd-ico epd-ico-sm"><use href="#ico-bt"/></svg>▾</span>
-                </div>
-                <div class="v6-deck-grid">
-                  <div class="v6-btn-col">
-                    <div class="f1-cluster-row">
-                      <div class="hw-kicker">◀ BTNA · HOLD ASK</div>
-                      <div class="hw-title epd-inline"><svg class="epd-ico"><use href="#ico-mic"/></svg>REC</div>
-                    </div>
-                    <div class="f1-divider-l33"></div>
-                    <div class="f1-cluster-row">
-                      <div class="hw-kicker">◀ BTNB · Q:02</div>
-                      <div class="hw-title epd-inline"><svg class="epd-ico"><use href="#ico-sync"/></svg>SYNC</div>
-                    </div>
-                  </div>
-                  <div class="v6-ask-pad-full">
-                    <span class="epd-mono epd-muted" style="font-size:13px;">VOICE Q&amp;A</span>
-                    <span class="epd-inline" style="gap:10px; font-size:36px; font-weight:700;"><svg class="epd-ico epd-ico-lg"><use href="#ico-ask"/></svg>ASK</span>
-                    <span class="epd-mono" style="font-size:14px; font-weight:600;">2 replies -></span>
-                  </div>
-                </div>
-              </div>
-              <div class="v6-paper">
-                <div class="agenda-open" style="padding-top:0;">
-                  <div class="agenda-head">
-                    <span class="epd-inline" style="gap:6px;"><svg class="epd-ico epd-ico-sm"><use href="#ico-cal"/></svg>TODAY · AGENDA &amp; TASKS</span>
-                    <span>OPEN</span>
-                  </div>
-                  <div class="agenda-item agenda-row-line"><span class="agenda-time">16:30</span><span>Supplier call</span></div>
-                  <div class="agenda-item agenda-row-line"><span class="agenda-time">18:00</span><span>Dentist checkup</span></div>
-                  <div class="agenda-item agenda-row-line"><div class="agenda-check"></div><span>Send weekly report</span></div>
-                  <div class="agenda-item"><div class="agenda-check done-ico"><svg class="epd-ico epd-ico-sm"><use href="#ico-check"/></svg></div><span class="epd-muted">Server backup check</span></div>
-                </div>
-                <div class="foot-btn"><span class="epd-inline" style="justify-content:center;"><svg class="epd-ico"><use href="#ico-vault"/></svg>NOTES</span></div>
-              </div>
-            </div>
+            <img id="epdScreenImg" src="screenshots/ui_home.png" alt="InkBrain PaperMono 480x800 E-Ink UI" width="480" height="800">
           </div>
+        </div>
+        <div class="epd-caption">
+          <span id="epdCaption">Home · Open Agenda</span>
+          <button class="btn-ctrl" id="epdPolarityBtn">E-Ink: Light</button>
         </div>
       </div>
     </section>
@@ -501,12 +387,12 @@
           <p>Short click starts 16 kHz mono WAV recording in PSRAM; hold &ge;450 ms for instant Push-to-Talk ASK; press BtnB to drop highlight timestamps.</p>
         </article>
         <article class="feature-card">
-          <h3>Switchable Edge &amp; Deck Themes</h3>
-          <p>Two hardware-aligned Braun themes saved in NVS and switchable live from the Control Center, sharing a clean open Agenda and NOTES archive.</p>
+          <h3>Atomic E-Ink UI &amp; 3-Tone AA</h3>
+          <p>Declarative C++ UI Kit with 3 PSRAM TTF fonts, SDF rounded corners, 3-tone anti-aliased Lucide icons, and an open Agenda with interactive checkboxes.</p>
         </article>
         <article class="feature-card">
-          <h3>Wi-Fi First + Secure BLE Fallback</h3>
-          <p>Syncs directly over Wi-Fi when home, or falls back to on-demand NimBLE with LE Secure Connections, 6-digit PIN bonding, and the Android companion bridge.</p>
+          <h3>Wi-Fi First + Secure BLE &amp; Share</h3>
+          <p>Syncs directly over Wi-Fi or falls back to on-demand NimBLE with 6-digit PIN bonding via the Android companion app — plus Share → InkBrain for audio, PDFs, and images.</p>
         </article>
         <article class="feature-card">
           <h3>Nav A Control Center &amp; Multi-Boot</h3>
@@ -531,6 +417,8 @@ pio run -t upload</pre>
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
     const themeBtn = document.getElementById("themeToggleBtn");
     const epdBtn = document.getElementById("epdPolarityBtn");
+    const epdImg = document.getElementById("epdScreenImg");
+    const epdCaption = document.getElementById("epdCaption");
 
     function effectiveDark() {
       const c = metaScheme.content;
@@ -567,13 +455,12 @@ pio run -t upload</pre>
       epdBtn.textContent = isDark ? "E-Ink: Light" : "E-Ink: Dark";
     });
 
-    document.querySelectorAll(".seg-btn[data-theme]").forEach((btn) => {
+    document.querySelectorAll(".screen-pill[data-src]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".seg-btn[data-theme]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+        document.querySelectorAll(".screen-pill[data-src]").forEach((b) => b.setAttribute("aria-pressed", "false"));
         btn.setAttribute("aria-pressed", "true");
-        const isDeck = btn.dataset.theme === "deck";
-        document.getElementById("screen-edge").hidden = isDeck;
-        document.getElementById("screen-deck").hidden = !isDeck;
+        epdImg.src = btn.dataset.src;
+        epdCaption.textContent = btn.dataset.label;
       });
     });
   </script>
