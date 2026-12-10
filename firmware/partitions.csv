@@ -1,0 +1,11 @@
+# Example 16 MB multi-boot partition table for InkBrain (customizable)
+# Adjust ota_0..ota_3 sizes or count to match the secondary firmwares you want to install.
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x10000,
+otadata,  data, ota,     0x19000,  0x2000,
+brain,    app,  factory, 0x20000,  0x300000,
+app0,     app,  ota_0,   0x320000, 0x420000,
+app1,     app,  ota_1,   0x740000, 0x420000,
+app2,     app,  ota_2,   0xb60000, 0x440000,
+nvs_user, data, nvs,     0xfa0000, 0x20000,
+storage,  data, spiffs,  0xfc0000, 0x40000,
