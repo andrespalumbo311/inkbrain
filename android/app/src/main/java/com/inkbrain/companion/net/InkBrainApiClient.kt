@@ -10,6 +10,17 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
+
+data class DropItem(
+    val id: String,
+    val title: String,
+    val filename: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val createdAt: String,
+    val note: String
+)
+
 class InkBrainApiClient(
     private val baseUrl: String,
     private val apiKey: String
@@ -161,6 +172,58 @@ class InkBrainApiClient(
             val kind = json?.optString("kind", "file") ?: "file"
             val stored = json?.optString("filename", filename) ?: filename
             "Inviato in coda ($kind): $stored"
+        }
+    }
+
+    fun listDrops(): Result<List<DropItem>> = runCatching {
+        val req = Request.Builder()
+            .url("$cleanBase/api/v1/drops")
+            .withAuth()
+            .get()
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val arr = JSONArray(body)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        DropItem(
+                            id = o.optString("id", ""),
+                            title = o.optString("title", ""),
+                            filename = o.optString("filename", "document.bin"),
+                            mimeType = o.optString("mime_type", "application/octet-stream"),
+                            sizeBytes = o.optLong("size_bytes", 0L),
+                            createdAt = o.optString("created_at", ""),
+                            note = o.optString("note", "")
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun downloadDrop(id: String): Result<ByteArray> = runCatching {
+        val req = Request.Builder()
+            .url("$cleanBase/api/v1/drops/$id/download")
+            .withAuth()
+            .get()
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            resp.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
+    fun deleteDrop(id: String): Result<Unit> = runCatching {
+        val req = Request.Builder()
+            .url("$cleanBase/api/v1/drops/$id")
+            .withAuth()
+            .delete()
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
         }
     }
 }

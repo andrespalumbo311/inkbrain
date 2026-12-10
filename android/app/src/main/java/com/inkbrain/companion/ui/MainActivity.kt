@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
@@ -86,12 +87,18 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
-                                icon = { Icon(Icons.Default.History, contentDescription = null) },
-                                label = { Text("History") }
+                                icon = { Icon(Icons.Default.Folder, contentDescription = null) },
+                                label = { Text("Files") }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
                                 onClick = { selectedTab = 2 },
+                                icon = { Icon(Icons.Default.History, contentDescription = null) },
+                                label = { Text("History") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 3,
+                                onClick = { selectedTab = 3 },
                                 icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                                 label = { Text("Settings") }
                             )
@@ -109,8 +116,9 @@ class MainActivity : ComponentActivity() {
                             onStartSync = { vm.startSync() },
                             onCancelSync = { vm.cancelSync() }
                         )
-                        1 -> HistoryScreen(modifier = mod, settings = settings)
-                        2 -> SettingsScreen(modifier = mod, settings = settings, store = vm.store)
+                        1 -> DropsScreen(modifier = mod, settings = settings)
+                        2 -> HistoryScreen(modifier = mod, settings = settings)
+                        3 -> SettingsScreen(modifier = mod, settings = settings, store = vm.store)
                     }
                 }
             }

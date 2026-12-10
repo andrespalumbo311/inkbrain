@@ -94,6 +94,25 @@ Ingests a shared external file (audio clip, PDF, image, or plain text) from the 
 { "status": "queued", "kind": "audio|document", "id": "20261210_223000", "filename": "..." }
 ```
 
+### 12. Agent Drops (`GET /api/v1/drops`, `GET /api/v1/drops/{id}/download`, `DELETE /api/v1/drops/{id}`)
+Generic outbox for files prepared by your AI agent (e.g., reports, attachments, or documents retrieved from a DMS) for quick download in the Android companion's **Files** tab.
+- `GET /api/v1/drops` returns JSON array:
+```json
+[
+  {
+    "id": "drop_20261210_231000",
+    "title": "Invoice November 2026",
+    "filename": "invoice_2026_11.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 142310,
+    "created_at": "2026-12-10 23:10",
+    "note": "Requested via ASK"
+  }
+]
+```
+- `GET /api/v1/drops/{id}/download` streams the binary file with `Content-Type` and `Content-Disposition`.
+- `DELETE /api/v1/drops/{id}` removes the drop from the inbox.
+
 > **Note on OTA slots:** `GET /api/v1/ota/check` and `/api/v1/ota/download/{slot}` serve secondary app partitions (`crosspoint`, `monomesh`). The primary `inkbrain` firmware resides on the `factory` partition and is flashed via USB.
 
 ---
