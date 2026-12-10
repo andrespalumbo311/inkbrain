@@ -2,12 +2,11 @@ name: Deploy GitHub Pages
 
 on:
   workflow_dispatch:
-  # Uncomment push.branches when repository is public or GitHub Pages is enabled:
-  # push:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - 'docs/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
 
 permissions:
   contents: read
