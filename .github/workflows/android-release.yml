@@ -51,7 +51,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_CODE: ${{ github.run_number + 10 }}
+          VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: ${{ inputs.tag || github.ref_name }}
         run: |
           chmod +x gradlew
