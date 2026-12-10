@@ -294,14 +294,12 @@ class InkBrainBleClient(private val context: Context) {
             withTimeout(5_000L) { op.await() }
 
             if (!awaitResponse) return@withLock null
-            while (true) {
-                val raw = withTimeout(15_000L) { ctrlChannel.receive() }
-                val resp = JSONObject(raw)
-                if (!resp.optBoolean("ok", true)) {
-                    error("Device error (${resp.optString("cmd")}): ${resp.optString("err")}")
-                }
-                return@withLock resp
+            val raw = withTimeout(15_000L) { ctrlChannel.receive() }
+            val resp = JSONObject(raw)
+            if (!resp.optBoolean("ok", true)) {
+                error("Device error (${resp.optString("cmd")}): ${resp.optString("err")}")
             }
+            resp
         }
 
     suspend fun hello(apiKey: String, epochSec: Long, tzOffsetSec: Int): JSONObject {
