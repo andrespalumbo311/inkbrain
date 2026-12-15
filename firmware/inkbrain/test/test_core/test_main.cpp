@@ -389,6 +389,17 @@ void test_ble_protocol_handshake_paths_and_window() {
   TEST_ASSERT_EQUAL(inkbrain::ble::CtrlCmd::UNKNOWN, inkbrain::ble::parse_ctrl_cmd("bogus"));
 }
 
+void test_power_button_startup_guard() {
+  inkbrain::PowerButtonFsm fsm;
+  fsm.armStartupGuard(1000, 600);
+  TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::NONE, fsm.onRelease(1200));
+  TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::NONE, fsm.tick(1599));
+  TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::NONE, fsm.tick(2500));
+  // After guard expires, normal single-click sleep works
+  TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::NONE, fsm.onRelease(1600));
+  TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::ENTER_SLEEP, fsm.tick(2500));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_paths_canonical);
@@ -403,6 +414,7 @@ int main() {
   RUN_TEST(test_dismissed_ids_dedup_and_cap);
   RUN_TEST(test_sync_safety_and_ota_state);
   RUN_TEST(test_power_button_fsm_zero_and_rollover);
+  RUN_TEST(test_power_button_startup_guard);
   RUN_TEST(test_orientation_hysteresis_fsm);
   RUN_TEST(test_md_paginator_invariants);
   RUN_TEST(test_atomic_recovery_all_8_states);

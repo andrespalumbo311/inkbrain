@@ -98,6 +98,7 @@ void setup() {
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
     enter_deep_sleep_with_reminders(ctx);
   }
+  ctx.powerBtn.armStartupGuard(millis());
   ctx.lastActivityMs = millis();
 }
 

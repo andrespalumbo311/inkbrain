@@ -23,11 +23,35 @@ enum class PowerButtonAction : uint8_t {
   POWER_OFF,
 };
 
+inline constexpr uint32_t kPowerStartupGuardMs = 600;
+
 struct PowerButtonFsm {
   PowerButtonState state = PowerButtonState::IDLE;
   uint32_t firstReleaseMs = 0;
+  bool startupGuardActive = false;
+  uint32_t startupGuardStartMs = 0;
+  uint32_t startupGuardDurationMs = kPowerStartupGuardMs;
+
+  void armStartupGuard(uint32_t nowMs, uint32_t guardMs = kPowerStartupGuardMs) {
+    reset();
+    startupGuardActive = (guardMs > 0);
+    startupGuardStartMs = nowMs;
+    startupGuardDurationMs = guardMs;
+  }
+
+  bool isStartupGuarded(uint32_t nowMs) {
+    if (!startupGuardActive) return false;
+    if (static_cast<uint32_t>(nowMs - startupGuardStartMs) >= startupGuardDurationMs) {
+      startupGuardActive = false;
+      return false;
+    }
+    return true;
+  }
 
   PowerButtonAction onRelease(uint32_t nowMs, uint32_t windowMs = kPowerDoubleClickMs) {
+    if (isStartupGuarded(nowMs)) {
+      return PowerButtonAction::NONE;
+    }
     if (state == PowerButtonState::AWAITING_DOUBLE_CLICK &&
         static_cast<uint32_t>(nowMs - firstReleaseMs) <= windowMs) {
       state = PowerButtonState::IDLE;
@@ -39,6 +63,9 @@ struct PowerButtonFsm {
   }
 
   PowerButtonAction tick(uint32_t nowMs, uint32_t windowMs = kPowerDoubleClickMs) {
+    if (isStartupGuarded(nowMs)) {
+      return PowerButtonAction::NONE;
+    }
     if (state == PowerButtonState::AWAITING_DOUBLE_CLICK &&
         static_cast<uint32_t>(nowMs - firstReleaseMs) > windowMs) {
       state = PowerButtonState::IDLE;
