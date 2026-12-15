@@ -33,10 +33,37 @@ inline void replace_all_inplace(std::string& s, std::string_view from, std::stri
 }
 
 inline std::string clean_inline_md_std(std::string s) {
+  // Strip inline HTML comments (<!-- ... -->)
+  size_t cstart = 0;
+  while ((cstart = s.find("<!--", cstart)) != std::string::npos) {
+    size_t cend = s.find("-->", cstart + 4);
+    if (cend == std::string::npos) {
+      s.erase(cstart);
+      break;
+    }
+    s.erase(cstart, (cend + 3) - cstart);
+  }
   replace_all_inplace(s, "**", "");
   replace_all_inplace(s, "__", "");
   replace_all_inplace(s, "[[", "[");
   replace_all_inplace(s, "]]", "]");
+  // Strip trailing Vikunja task ID markers like " [#42]"
+  s = trim_copy(s);
+  if (s.size() >= 4 && s.back() == ']') {
+    const size_t pos = s.rfind("[#");
+    if (pos != std::string::npos && pos + 2 < s.size() - 1) {
+      bool all_digits = true;
+      for (size_t k = pos + 2; k < s.size() - 1; ++k) {
+        if (!std::isdigit(static_cast<unsigned char>(s[k]))) {
+          all_digits = false;
+          break;
+        }
+      }
+      if (all_digits) {
+        s = trim_copy(std::string_view(s).substr(0, pos));
+      }
+    }
+  }
   return s;
 }
 

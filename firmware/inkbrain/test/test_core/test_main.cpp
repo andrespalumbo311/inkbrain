@@ -52,6 +52,10 @@ void test_markdown_checkbox_toggle_variants() {
 void test_markdown_clean_and_frontmatter() {
   TEST_ASSERT_EQUAL_STRING("Call [Marco] now",
                            inkbrain::clean_inline_md_std("Call **[[Marco]]** __now__").c_str());
+  TEST_ASSERT_EQUAL_STRING("Chiamare commercialista (oggi)",
+                           inkbrain::clean_inline_md_std("Chiamare commercialista (oggi) [#42]").c_str());
+  TEST_ASSERT_EQUAL_STRING("Nota pulita",
+                           inkbrain::clean_inline_md_std("Nota pulita <!-- vik:42 -->").c_str());
 
   std::vector<std::string> withFm = {"---", "title: Test", "---", "# Heading", "Body"};
   TEST_ASSERT_EQUAL_UINT32(3, inkbrain::skip_yaml_frontmatter(withFm));
