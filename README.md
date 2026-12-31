@@ -1,7 +1,7 @@
 # InkBrain — M5Stack PaperMono AI Voice Notes & Second Brain
 
 > [!WARNING]
-> **Pre-hardware status:** InkBrain has **not yet been tested on real M5Stack PaperMono (C153) hardware** — physical device testing is planned for **mid-December 2026**. The C++20 firmware core tests, pixel-exact `480×800` framebuffer simulator, Android companion app, and backend API are verified in simulation and unit tests.
+> **Pre-hardware status:** InkBrain has **not yet been tested on real M5Stack PaperMono (C153) hardware** — physical device testing is planned for **early February 2027**. The C++20 firmware core tests, pixel-exact `480×800` framebuffer simulator, Android companion app, and backend API are verified in simulation and unit tests.
 
 **InkBrain** turns the **M5Stack PaperMono (C153)** into an ultra-low-power E-Ink voice recorder, AI Second Brain client, and dynamic multi-boot launcher.
 
@@ -33,9 +33,8 @@ InkBrain runs from the `factory` partition and discovers any `ota_0..ota_3` part
 | Partition | Offset | Size | Role |
 | :--- | :---: | :---: | :--- |
 | `brain` (`factory`) | `0x20000` | 3.0 MB | **InkBrain** (primary boot & launcher) |
-| `app0` (`ota_0`) | `0x320000` | 4.125 MB | Secondary Firmware Slot 0 (optional) |
-| `app1` (`ota_1`) | `0x740000` | 4.125 MB | Secondary Firmware Slot 1 (optional) |
-| `app2` (`ota_2`) | `0xb60000` | 4.25 MB | Secondary Firmware Slot 2 (optional) |
+| `app0` (`ota_0`) | `0x320000` | 6.25 MB | Secondary Firmware Slot 0 (optional, e.g. CrossPoint 2.1+) |
+| `app1` (`ota_1`) | `0x960000` | 6.25 MB | Secondary Firmware Slot 1 (optional) |
 
 ## Build & Setup
 1. Clone with submodules:
