@@ -198,6 +198,7 @@ struct UiRadii {
   static constexpr UiRadii uniform(int r) { return {r, r, r, r}; }
   static constexpr UiRadii pill() { return {999, 999, 999, 999}; }
   static constexpr UiRadii leftPill(int rRight) { return {999, rRight, rRight, 999}; }
+  static constexpr UiRadii leaf(int rBig, int rSmall = 6) { return {rBig, rSmall, rBig, rSmall}; }
   static constexpr UiRadii visorBr(int r) { return {0, 0, r, 0}; }
 };
 

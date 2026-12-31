@@ -158,14 +158,17 @@ inline void drawButton(const Rect& r, BtnStyle style, const char* label,
                        const UiIconAA* leftIcon = nullptr, const UiIconAA* rightIcon = nullptr) {
   bool textBlack = true;
   bool muted = false;
-  const int effRadius = (isAstro() && (r.w > 46 || r.h > 46)) ? (r.h / 2) : radius;
+  const bool astroLeaf = isAstro() && (r.w > 46 || r.h > 46);
+  const UiRadii btnR = astroLeaf
+      ? UiRadii::leaf(r.h / 2, std::clamp(r.h / 8, 5, 7))
+      : UiRadii::uniform(radius);
   switch (style) {
-    case BtnStyle::OUTLINE_2PX:      ui_draw_thick_round_rect(r.x, r.y, r.w, r.h, effRadius, 2, true);  textBlack = true;  break;
-    case BtnStyle::OUTLINE_1PX:      ui_draw_thick_round_rect(r.x, r.y, r.w, r.h, effRadius, 1, true);  textBlack = true;  break;
-    case BtnStyle::FILLED_BLACK:     ui_fill_aa_round_rect(r.x, r.y, r.w, r.h, effRadius, true);        textBlack = false; break;
-    case BtnStyle::FILLED_WHITE:     ui_fill_aa_round_rect(r.x, r.y, r.w, r.h, effRadius, false);       textBlack = true;  break;
-    case BtnStyle::GRAY_OUTLINE_1PX: ui_draw_gray_round_rect(r.x, r.y, r.w, r.h, effRadius, 1);         textBlack = false; break;
-    case BtnStyle::GRAY_OUTLINE_2PX: ui_draw_gray_round_rect(r.x, r.y, r.w, r.h, effRadius, 2);         textBlack = true; muted = true; break;
+    case BtnStyle::OUTLINE_2PX:      ui_draw_thick_round_rect_asym(r.x, r.y, r.w, r.h, btnR, 2, true);  textBlack = true;  break;
+    case BtnStyle::OUTLINE_1PX:      ui_draw_thick_round_rect_asym(r.x, r.y, r.w, r.h, btnR, 1, true);  textBlack = true;  break;
+    case BtnStyle::FILLED_BLACK:     ui_fill_aa_round_rect_asym(r.x, r.y, r.w, r.h, btnR, true);        textBlack = false; break;
+    case BtnStyle::FILLED_WHITE:     ui_fill_aa_round_rect_asym(r.x, r.y, r.w, r.h, btnR, false);       textBlack = true;  break;
+    case BtnStyle::GRAY_OUTLINE_1PX: ui_draw_gray_round_rect_asym(r.x, r.y, r.w, r.h, btnR, 1);         textBlack = false; break;
+    case BtnStyle::GRAY_OUTLINE_2PX: ui_draw_gray_round_rect_asym(r.x, r.y, r.w, r.h, btnR, 2);         textBlack = true; muted = true; break;
   }
   if (!label || !*label) return;
 
@@ -206,10 +209,14 @@ inline void drawButton(const Rect& r, BtnStyle style, const char* label,
 // ============================================================================
 
 inline void drawTile(const Rect& r, bool active, const char* title, const char* subtitle) {
-  const int tileR = isAstro() ? 18 : Tok::R_CARD;
-  if (active) ui_fill_aa_round_rect(r.x, r.y, r.w, r.h, tileR, false);
-  else if (isAstro()) ui_draw_thick_round_rect(r.x, r.y, r.w, r.h, tileR, 2, false);
-  else ui_draw_gray_round_rect(r.x, r.y, r.w, r.h, tileR, 1);
+  if (isAstro()) {
+    const UiRadii tileR = UiRadii::leaf(22, 6);
+    if (active) ui_fill_aa_round_rect_asym(r.x, r.y, r.w, r.h, tileR, false);
+    else ui_draw_thick_round_rect_asym(r.x, r.y, r.w, r.h, tileR, 2, false);
+  } else {
+    if (active) ui_fill_aa_round_rect(r.x, r.y, r.w, r.h, Tok::R_CARD, false);
+    else ui_draw_gray_round_rect(r.x, r.y, r.w, r.h, Tok::R_CARD, 1);
+  }
 
   const int topPx = ui_scale_px(2);
   const int subPx = ui_scale_px(1);
@@ -292,7 +299,7 @@ inline void drawStatusBar(const StatusBarConfig& cfg) {
     const int pillH = 26;
     const int pillX = w - Tok::PAD - pillW;
     const int pillY = cy - pillH / 2;
-    ui_fill_aa_round_rect(pillX, pillY, pillW, pillH, pillH / 2, false);
+    ui_fill_aa_round_rect_asym(pillX, pillY, pillW, pillH, UiRadii::leaf(pillH / 2, 4), false);
     rx = pillX + pillW - 11;
   }
 

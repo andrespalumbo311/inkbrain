@@ -59,7 +59,8 @@ inline void draw_text_keyboard_box(const String& text, bool multiLine) {
   kb_box_rect(multiLine, boxY, boxH);
   g_canvas.fillRect(KB_BOX_X, boxY, KB_BOX_W, boxH, false);
   ui_clear_gray_rect(KB_BOX_X, boxY, KB_BOX_W, boxH);
-  ui_draw_thick_round_rect(KB_BOX_X, boxY, KB_BOX_W, boxH, 10, 2, true);
+  if (ui::isAstro()) ui_draw_thick_round_rect_asym(KB_BOX_X, boxY, KB_BOX_W, boxH, UiRadii::leaf(22, 6), 2, true);
+  else ui_draw_thick_round_rect(KB_BOX_X, boxY, KB_BOX_W, boxH, 10, 2, true);
 
   const int maxTextPx = KB_BOX_W - 28;
   const int th = ui_text_height(2);

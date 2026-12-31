@@ -65,7 +65,7 @@ inline void draw_vault_browser(const String& currentDir, const std::vector<Vault
                       {"BTNB", nullptr, "DOWN", &ICON_AA_TRI_DOWN_16});
 
   const ui::Rect card = ui::deckRightCardRect();
-  if (ui::isAstro()) ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, {26, 6, 26, 26}, false);
+  if (ui::isAstro()) ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, UiRadii::leaf(26, 6), false);
   else ui_fill_aa_round_rect(card.x, card.y, card.w, card.h, ui::Tok::R_CARD, false);
   ui::drawTextLeftCenteredY(card.x + 16, card.y + 24, card.w - 32, "FOLDER", 1, FontRole::MONO, true, true);
   ui::drawTextLeftCenteredY(card.x + 16, card.cy(), card.w - 32, dirLabel.c_str(), 3, FontRole::BOLD, true, false);

@@ -258,7 +258,7 @@ inline void ui_draw_home_upper_deck(const HomeUpperView& v, bool partialWindow =
     else snprintf(subBuf, sizeof(subBuf), "Highlights: %d", v.highlightCount);
 
     if (ui::isAstro()) {
-      ui_draw_thick_round_rect_asym(card.x, card.y, card.w, card.h, {24, 6, 24, 24}, 2, false);
+      ui_draw_thick_round_rect_asym(card.x, card.y, card.w, card.h, UiRadii::leaf(26, 6), 2, false);
       ui::drawTextLeftCenteredY(card.x + 18, card.y + 24, card.w - 32,
                                 v.isAskRec ? "LISTENING..." : "DURATION", 1, FontRole::MONO, false, true);
       ui::drawTextLeftCenteredY(card.x + 18, card.cy() - 2, card.w - 32, durBuf, 4, FontRole::BOLD, false, false);
@@ -270,7 +270,7 @@ inline void ui_draw_home_upper_deck(const HomeUpperView& v, bool partialWindow =
       ui::drawTextLeftCenteredY(card.x + 6, card.bottom() - 22, card.w - 12, subBuf, 1, FontRole::MONO, false, true);
     }
   } else if (ui::isAstro()) {
-    ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, {26, 6, 26, 26}, false);
+    ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, UiRadii::leaf(26, 6), false);
     ui_blit_icon_aa(card.right() - ICON_AA_ATOM_ORBIT_64.size - 8, card.y + 8, ICON_AA_ATOM_ORBIT_64, true, true);
     ui::drawTextLeftCenteredY(card.x + 18, card.y + 24, card.w - 86, "VOICE Q&A", 1, FontRole::MONO, true, true);
     ui::drawTextLeftCenteredY(card.x + 18, card.cy() + 20, card.w - 36, "ASK", 4, FontRole::BOLD, true, false);
@@ -305,7 +305,7 @@ inline void ui_draw_home_agenda_area(bool isRecording,
   if (isRecording) {
     if (ui::isAstro()) {
       const ui::Rect cap{ui::Tok::PAD, 286, ui::Tok::CONTENT_W, 276};
-      ui_draw_thick_round_rect(cap.x, cap.y, cap.w, cap.h, 28, 2, true);
+      ui_draw_thick_round_rect_asym(cap.x, cap.y, cap.w, cap.h, UiRadii::leaf(28, 8), 2, true);
       static constexpr int kBarH[7] = {28, 56, 78, 44, 68, 36, 24};
       const int barW = 10;
       const int barGap = 10;
@@ -379,7 +379,7 @@ inline void ui_draw_home_agenda_area(bool isRecording,
     for (int i = 0; i < maxRows && i < static_cast<int>(agendaPreview.size()); ++i) {
       const AgendaPreviewItem& it = agendaPreview[i];
       const ui::Rect cap{ui::Tok::PAD, curY + 4, ui::Tok::CONTENT_W, rowH - 12};
-      const UiRadii capR{999, 10, 22, 999};
+      const UiRadii capR = UiRadii::leaf(999, 7);
       const bool done = it.isTask && it.checked;
       if (done) {
         ui_draw_gray_round_rect_asym(cap.x, cap.y, cap.w, cap.h, capR, 2);
@@ -451,7 +451,7 @@ inline void ui_draw_ask_toast_overlay(const String& replyText) {
   const ui::Rect box = ui::deckRightCardRect();
   g_canvas.fillRect(box.x, box.y, box.w, box.h, true);
   ui_clear_gray_rect(box.x, box.y, box.w, box.h);
-  if (ui::isAstro()) ui_draw_thick_round_rect_asym(box.x, box.y, box.w, box.h, {26, 6, 26, 26}, 2, false);
+  if (ui::isAstro()) ui_draw_thick_round_rect_asym(box.x, box.y, box.w, box.h, UiRadii::leaf(26, 6), 2, false);
   else ui_draw_thick_round_rect(box.x, box.y, box.w, box.h, ui::Tok::R_CARD, 2, false);
 
   ui::drawTextLeftCenteredY(box.x + 16, box.y + 22, box.w - 32, "ASK CONFIRMED", 1, FontRole::MONO, false, true);
@@ -485,7 +485,7 @@ inline void ui_draw_ask_reply_screen(const String& replyText,
                       {"BTNB", nullptr, "EXIT", nullptr});
 
   const ui::Rect card = ui::deckRightCardRect();
-  if (ui::isAstro()) ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, {26, 6, 26, 26}, false);
+  if (ui::isAstro()) ui_fill_aa_round_rect_asym(card.x, card.y, card.w, card.h, UiRadii::leaf(26, 6), false);
   else ui_fill_aa_round_rect(card.x, card.y, card.w, card.h, ui::Tok::R_CARD, false);
   ui::drawTextLeftCenteredY(card.x + 16, card.y + 22, card.w - 32, "QUESTION", 1, FontRole::MONO, true, true);
   g_canvas.setClipRect(card.x + 14, card.y + 42, card.w - 28, 96);
@@ -499,7 +499,7 @@ inline void ui_draw_ask_reply_screen(const String& replyText,
 
   if (ui::isAstro()) {
     const ui::Rect ansBox{ui::Tok::PAD, 298, ui::Tok::CONTENT_W, ui::Tok::FOOTER_Y - 16 - 298};
-    ui_draw_thick_round_rect(ansBox.x, ansBox.y, ansBox.w, ansBox.h, 24, 2, true);
+    ui_draw_thick_round_rect_asym(ansBox.x, ansBox.y, ansBox.w, ansBox.h, UiRadii::leaf(26, 8), 2, true);
     g_canvas.setClipRect(ansBox.x + 16, ansBox.y + 14, ansBox.w - 32, ansBox.h - 28);
     g_ttf.drawTextWrapped(g_canvas, ansBox.x + 18, ansBox.y + 18, ansBox.right() - 18, replyText,
                           24 + static_cast<int>(g_uiFontOffset));
@@ -670,7 +670,8 @@ inline void ui_draw_ota_screen(const OtaCardView& info) {
 
   auto drawOtaCard = [&](const ui::Rect& r, const char* title, const String& inst,
                          const String& avail, bool updateAvail) {
-    ui_draw_thick_round_rect(r.x, r.y, r.w, r.h, ui::isAstro() ? 22 : 12, 2, true);
+    if (ui::isAstro()) ui_draw_thick_round_rect_asym(r.x, r.y, r.w, r.h, UiRadii::leaf(26, 7), 2, true);
+    else ui_draw_thick_round_rect(r.x, r.y, r.w, r.h, 12, 2, true);
     const ui::Rect btn{r.right() - 18 - 112, r.cy() - 22, 112, 44};
     const int textMaxW = btn.x - (r.x + 18) - 12;
 
