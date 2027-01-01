@@ -42,18 +42,12 @@ inline void ui_draw_gray_pixel(int x, int y) {
 
 inline void ui_clear_gray_rect(int x, int y, int w, int h) {
   if (!g_ttf.isReady()) return;
-  uint8_t* gp = g_ttf.grayPlane();
-  for (int j = 0; j < h; ++j) {
-    for (int i = 0; i < w; ++i) {
-      g_canvas.setPlaneBit(gp, x + i, y + j, false);
-    }
-  }
+  g_canvas.fillPlaneRect(g_ttf.grayPlane(), x, y, w, h, false);
 }
 
 inline void ui_draw_gray_hline(int x, int y, int w) {
   if (g_ttf.isReady()) {
-    uint8_t* gp = g_ttf.grayPlane();
-    for (int i = 0; i < w; ++i) g_canvas.setPlaneBit(gp, x + i, y, true);
+    g_canvas.fillPlaneRect(g_ttf.grayPlane(), x, y, w, 1, true);
   } else {
     for (int i = 0; i < w; i += 2) g_canvas.drawPixel(x + i, y, true);
   }
@@ -61,8 +55,7 @@ inline void ui_draw_gray_hline(int x, int y, int w) {
 
 inline void ui_draw_gray_vline(int x, int y, int h) {
   if (g_ttf.isReady()) {
-    uint8_t* gp = g_ttf.grayPlane();
-    for (int j = 0; j < h; ++j) g_canvas.setPlaneBit(gp, x, y + j, true);
+    g_canvas.fillPlaneRect(g_ttf.grayPlane(), x, y, 1, h, true);
   } else {
     for (int j = 0; j < h; j += 2) g_canvas.drawPixel(x, y + j, true);
   }
@@ -106,8 +99,7 @@ inline void ui_fill_aa_round_rect(int x, int y, int w, int h, int r, bool black 
         int lx = x0 + i, ly = y0 + j;
         float d = ui_sdf_rrect((lx - x) - cx, (ly - y) - cy, hx, hy, rf);
         if (d <= -0.35f) {
-          g_canvas.drawPixel(lx, ly, black);
-          g_canvas.setPlaneBit(gp, lx, ly, false);
+          g_canvas.drawPixelClearGray(gp, lx, ly, black);
         } else if (d <= 0.35f) {
           g_canvas.setPlaneBit(gp, lx, ly, true);
         }
@@ -125,22 +117,29 @@ inline void ui_fill_gray_round_rect(int x, int y, int w, int h, int r) {
   uint8_t* gp = g_ttf.grayPlane();
   int maxR = std::min(w, h) / 2;
   if (r > maxR) r = maxR;
+  g_canvas.fillPlaneRect(gp, x, y + r, w, h - 2 * r, true);
+  g_canvas.fillPlaneRect(gp, x + r, y, w - 2 * r, r, true);
+  g_canvas.fillPlaneRect(gp, x + r, y + h - r, w - 2 * r, r, true);
+  if (r <= 0) return;
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;
   const float hx = w * 0.5f;
   const float hy = h * 0.5f;
   const float rf = static_cast<float>(r);
-  for (int j = 0; j < h; ++j) {
-    for (int i = 0; i < w; ++i) {
-      if (j >= r && j < h - r) {
-        g_canvas.setPlaneBit(gp, x + i, y + j, true);
-      } else if (i >= r && i < w - r) {
-        g_canvas.setPlaneBit(gp, x + i, y + j, true);
-      } else if (ui_sdf_rrect(i - cx, j - cy, hx, hy, rf) <= 0.15f) {
-        g_canvas.setPlaneBit(gp, x + i, y + j, true);
+  auto paintCorner = [&](int x0, int y0) {
+    for (int j = 0; j < r; ++j) {
+      for (int i = 0; i < r; ++i) {
+        int lx = x0 + i, ly = y0 + j;
+        if (ui_sdf_rrect((lx - x) - cx, (ly - y) - cy, hx, hy, rf) <= 0.15f) {
+          g_canvas.setPlaneBit(gp, lx, ly, true);
+        }
       }
     }
-  }
+  };
+  paintCorner(x, y);
+  paintCorner(x + w - r, y);
+  paintCorner(x, y + h - r);
+  paintCorner(x + w - r, y + h - r);
 }
 
 inline void ui_draw_gray_round_rect(int x, int y, int w, int h, int r, int thickness = 1) {
@@ -261,8 +260,7 @@ inline void ui_fill_aa_round_rect_asym(int x, int y, int w, int h, UiRadii r, bo
         int lx = x0 + i, ly = y0 + j;
         float d = ui_sdf_rrect_asym((lx - x) - cx, (ly - y) - cy, hx, hy, r);
         if (d <= -0.35f) {
-          g_canvas.drawPixel(lx, ly, black);
-          g_canvas.setPlaneBit(gp, lx, ly, false);
+          g_canvas.drawPixelClearGray(gp, lx, ly, black);
         } else if (d <= 0.35f) {
           g_canvas.setPlaneBit(gp, lx, ly, true);
         }
@@ -279,19 +277,36 @@ inline void ui_fill_gray_round_rect_asym(int x, int y, int w, int h, UiRadii r) 
   if (!g_ttf.isReady() || w <= 0 || h <= 0) return;
   uint8_t* gp = g_ttf.grayPlane();
   r = ui_clamp_radii(r, w, h);
+  const int topMax = std::max(r.tl, r.tr);
+  const int botMax = std::max(r.bl, r.br);
+
+  g_canvas.fillPlaneRect(gp, x, y + topMax, w, h - topMax - botMax, true);
+  g_canvas.fillPlaneRect(gp, x + r.tl, y, w - r.tl - r.tr, topMax, true);
+  g_canvas.fillPlaneRect(gp, x, y + r.tl, r.tl, topMax - r.tl, true);
+  g_canvas.fillPlaneRect(gp, x + w - r.tr, y + r.tr, r.tr, topMax - r.tr, true);
+  g_canvas.fillPlaneRect(gp, x + r.bl, y + h - botMax, w - r.bl - r.br, botMax, true);
+  g_canvas.fillPlaneRect(gp, x, y + h - botMax, r.bl, botMax - r.bl, true);
+  g_canvas.fillPlaneRect(gp, x + w - r.br, y + h - botMax, r.br, botMax - r.br, true);
+
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;
   const float hx = w * 0.5f;
   const float hy = h * 0.5f;
-  for (int j = 0; j < h; ++j) {
-    for (int i = 0; i < w; ++i) {
-      bool inCorner = (i < r.tl && j < r.tl) || (i >= w - r.tr && j < r.tr) ||
-                      (i < r.bl && j >= h - r.bl) || (i >= w - r.br && j >= h - r.br);
-      if (!inCorner || ui_sdf_rrect_asym(i - cx, j - cy, hx, hy, r) <= 0.15f) {
-        g_canvas.setPlaneBit(gp, x + i, y + j, true);
+  auto paintCorner = [&](int x0, int y0, int cr) {
+    if (cr <= 0) return;
+    for (int j = 0; j < cr; ++j) {
+      for (int i = 0; i < cr; ++i) {
+        int lx = x0 + i, ly = y0 + j;
+        if (ui_sdf_rrect_asym((lx - x) - cx, (ly - y) - cy, hx, hy, r) <= 0.15f) {
+          g_canvas.setPlaneBit(gp, lx, ly, true);
+        }
       }
     }
-  }
+  };
+  paintCorner(x, y, r.tl);
+  paintCorner(x + w - r.tr, y, r.tr);
+  paintCorner(x, y + h - r.bl, r.bl);
+  paintCorner(x + w - r.br, y + h - r.br, r.br);
 }
 
 inline void ui_draw_thick_round_rect_asym(int x, int y, int w, int h, UiRadii r,
@@ -303,25 +318,17 @@ inline void ui_draw_thick_round_rect_asym(int x, int y, int w, int h, UiRadii r,
     return;
   }
   uint8_t* gp = g_ttf.grayPlane();
-  // Crisp straight edges between corner radii
-  for (int k = 0; k < thickness; ++k) {
-    for (int i = r.tl; i < w - r.tr; ++i) {
-      g_canvas.drawPixel(x + i, y + k, black);
-      g_canvas.setPlaneBit(gp, x + i, y + k, false);
+  // Crisp straight edges between corner radii (byte-level)
+  auto solidEdge = [&](int rx, int ry, int rw, int rh) {
+    if (rw > 0 && rh > 0) {
+      g_canvas.fillRect(rx, ry, rw, rh, black);
+      g_canvas.fillPlaneRect(gp, rx, ry, rw, rh, false);
     }
-    for (int i = r.bl; i < w - r.br; ++i) {
-      g_canvas.drawPixel(x + i, y + h - 1 - k, black);
-      g_canvas.setPlaneBit(gp, x + i, y + h - 1 - k, false);
-    }
-    for (int j = r.tl; j < h - r.bl; ++j) {
-      g_canvas.drawPixel(x + k, y + j, black);
-      g_canvas.setPlaneBit(gp, x + k, y + j, false);
-    }
-    for (int j = r.tr; j < h - r.br; ++j) {
-      g_canvas.drawPixel(x + w - 1 - k, y + j, black);
-      g_canvas.setPlaneBit(gp, x + w - 1 - k, y + j, false);
-    }
-  }
+  };
+  solidEdge(x + r.tl, y, w - r.tr - r.tl, thickness);
+  solidEdge(x + r.bl, y + h - thickness, w - r.br - r.bl, thickness);
+  solidEdge(x, y + r.tl, thickness, h - r.bl - r.tl);
+  solidEdge(x + w - thickness, y + r.tr, thickness, h - r.br - r.tr);
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;
   const float hx = w * 0.5f;
@@ -336,8 +343,7 @@ inline void ui_draw_thick_round_rect_asym(int x, int y, int w, int h, UiRadii r,
         if (lx < x || lx >= x + w || ly < y || ly >= y + h) continue;
         float d = ui_sdf_rrect_asym((lx - x) - cx, (ly - y) - cy, hx, hy, r);
         if (d <= -0.15f && d >= -(t - 0.15f)) {
-          g_canvas.drawPixel(lx, ly, black);
-          g_canvas.setPlaneBit(gp, lx, ly, false);
+          g_canvas.drawPixelClearGray(gp, lx, ly, black);
         } else if (d <= 0.40f && d >= -(t + 0.40f)) {
           g_canvas.setPlaneBit(gp, lx, ly, true);
         }
@@ -598,8 +604,7 @@ inline void ui_draw_thick_round_rect(int x, int y, int w, int h, int r, int thic
         if (lx < x || lx >= x + w || ly < y || ly >= y + h) continue;
         float d = ui_sdf_rrect((lx - x) - cx, (ly - y) - cy, hx, hy, rf);
         if (d <= -0.15f && d >= -(t - 0.15f)) {
-          g_canvas.drawPixel(lx, ly, black);
-          g_canvas.setPlaneBit(gp, lx, ly, false);
+          g_canvas.drawPixelClearGray(gp, lx, ly, black);
         } else if (d <= 0.40f && d >= -(t + 0.40f)) {
           g_canvas.setPlaneBit(gp, lx, ly, true);
         }

@@ -168,12 +168,93 @@ class PortraitCanvas {
     }
   }
 
-  void fillRect(int x, int y, int w, int h, bool black = true) {
-    for (int j = 0; j < h; ++j) {
-      for (int i = 0; i < w; ++i) {
-        drawPixel(x + i, y + j, black);
+  // Fused 1-bit framebuffer write + optional grayscale-plane clear (single bounds/clip/rotation pass).
+  void drawPixelClearGray(uint8_t* grayPlane, int lx, int ly, bool black = true) {
+    if (lx < 0 || lx >= WIDTH || ly < 0 || ly >= HEIGHT) return;
+    if (clipActive_ && (lx < clipX0_ || lx >= clipX1_ || ly < clipY0_ || ly >= clipY1_)) return;
+    uint8_t* fb = disp_.getFrameBuffer();
+    if (!fb) return;
+    const int phyX = inverted180_ ? (PANEL_W - 1 - ly) : ly;
+    const int phyY = inverted180_ ? lx : (PANEL_H - 1 - lx);
+    const uint32_t idx = static_cast<uint32_t>(phyY) * PANEL_W_BYTES + (phyX >> 3);
+    const uint8_t mask = static_cast<uint8_t>(0x80u >> (phyX & 7));
+    if (black) {
+      fb[idx] &= ~mask;
+    } else {
+      fb[idx] |= mask;
+    }
+    if (grayPlane) {
+      grayPlane[idx] &= ~mask;
+    }
+  }
+
+  // Byte-level clipped rectangle fill on any 1-bpp physical framebuffer plane.
+  // Portrait vertical spans (ly) map to contiguous physical X bytes, allowing memset on full bytes.
+  void fillPlaneRect(uint8_t* plane, int x, int y, int w, int h, bool setBit) const {
+    if (!plane || w <= 0 || h <= 0) return;
+    int x0 = x;
+    int y0 = y;
+    int x1 = x + w;
+    int y1 = y + h;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > WIDTH) x1 = WIDTH;
+    if (y1 > HEIGHT) y1 = HEIGHT;
+    if (clipActive_) {
+      if (x0 < clipX0_) x0 = clipX0_;
+      if (y0 < clipY0_) y0 = clipY0_;
+      if (x1 > clipX1_) x1 = clipX1_;
+      if (y1 > clipY1_) y1 = clipY1_;
+    }
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const int px0 = inverted180_ ? (PANEL_W - y1) : y0;
+    const int px1 = inverted180_ ? (PANEL_W - y0) : y1;
+    const int py0 = inverted180_ ? x0 : (PANEL_H - x1);
+    const int py1 = inverted180_ ? x1 : (PANEL_H - x0);
+
+    const int firstByte = px0 >> 3;
+    const int lastByte = (px1 - 1) >> 3;
+    const uint8_t leadMask = static_cast<uint8_t>(0xFFu >> (px0 & 7));
+    const uint8_t trailMask = static_cast<uint8_t>(0xFFu << (7 - ((px1 - 1) & 7)));
+
+    if (firstByte == lastByte) {
+      const uint8_t mask = static_cast<uint8_t>(leadMask & trailMask);
+      if (setBit) {
+        for (int py = py0; py < py1; ++py) {
+          plane[static_cast<uint32_t>(py) * PANEL_W_BYTES + firstByte] |= mask;
+        }
+      } else {
+        const uint8_t invMask = static_cast<uint8_t>(~mask);
+        for (int py = py0; py < py1; ++py) {
+          plane[static_cast<uint32_t>(py) * PANEL_W_BYTES + firstByte] &= invMask;
+        }
+      }
+      return;
+    }
+
+    const int midCount = lastByte - firstByte - 1;
+    if (setBit) {
+      for (int py = py0; py < py1; ++py) {
+        uint8_t* row = plane + static_cast<uint32_t>(py) * PANEL_W_BYTES;
+        row[firstByte] |= leadMask;
+        if (midCount > 0) std::memset(row + firstByte + 1, 0xFF, static_cast<size_t>(midCount));
+        row[lastByte] |= trailMask;
+      }
+    } else {
+      const uint8_t invLead = static_cast<uint8_t>(~leadMask);
+      const uint8_t invTrail = static_cast<uint8_t>(~trailMask);
+      for (int py = py0; py < py1; ++py) {
+        uint8_t* row = plane + static_cast<uint32_t>(py) * PANEL_W_BYTES;
+        row[firstByte] &= invLead;
+        if (midCount > 0) std::memset(row + firstByte + 1, 0x00, static_cast<size_t>(midCount));
+        row[lastByte] &= invTrail;
       }
     }
+  }
+
+  void fillRect(int x, int y, int w, int h, bool black = true) {
+    fillPlaneRect(disp_.getFrameBuffer(), x, y, w, h, !black);
   }
 
   void drawFastHLine(int x, int y, int w, bool black = true) { fillRect(x, y, w, 1, black); }

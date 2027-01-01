@@ -179,22 +179,22 @@ class TtfMarkdownRenderer {
         const int gx = penX + g->xoff;
         const int gy = baseline + g->yoff;
         for (uint16_t row = 0; row < g->height; ++row) {
+          const uint8_t* srcRow = g->pixels + static_cast<size_t>(row) * g->width;
+          const int py = gy + row;
           for (uint16_t col = 0; col < g->width; ++col) {
-            const uint8_t a = g->pixels[row * g->width + col];
+            const uint8_t a = srcRow[col];
+            if (a < 80) continue;
+            const int px = gx + col;
             if (mutedGray) {
               if (a >= 108) {
-                canvas.setPlaneBit(grayPlane_, gx + col, gy + row, true);
-                if (synthBold) canvas.setPlaneBit(grayPlane_, gx + col + 1, gy + row, true);
+                canvas.setPlaneBit(grayPlane_, px, py, true);
+                if (synthBold) canvas.setPlaneBit(grayPlane_, px + 1, py, true);
               }
             } else if (a >= 158) {
-              canvas.drawPixel(gx + col, gy + row, black);
-              canvas.setPlaneBit(grayPlane_, gx + col, gy + row, false);
-              if (synthBold) {
-                canvas.drawPixel(gx + col + 1, gy + row, black);
-                canvas.setPlaneBit(grayPlane_, gx + col + 1, gy + row, false);
-              }
-            } else if (a >= 80) {
-              canvas.setPlaneBit(grayPlane_, gx + col, gy + row, true);
+              canvas.drawPixelClearGray(grayPlane_, px, py, black);
+              if (synthBold) canvas.drawPixelClearGray(grayPlane_, px + 1, py, black);
+            } else {
+              canvas.setPlaneBit(grayPlane_, px, py, true);
             }
           }
         }
@@ -228,21 +228,21 @@ class TtfMarkdownRenderer {
         const int gx = penX + g->xoff;
         const int gy = baseline + g->yoff;
         for (uint16_t row = 0; row < g->height; ++row) {
+          const uint8_t* srcRow = g->pixels + static_cast<size_t>(row) * g->width;
+          const int py = gy + row;
           for (uint16_t col = 0; col < g->width; ++col) {
-            uint8_t a = g->pixels[row * g->width + col];
+            const uint8_t a = srcRow[col];
+            if (a < 80) continue;
+            const int px = gx + col;
             if (mutedGray) {
               if (a >= 108) {
-                canvas.setPlaneBit(grayPlane_, gx + col, gy + row, true);
+                canvas.setPlaneBit(grayPlane_, px, py, true);
               }
             } else if (a >= 158) {
-              canvas.drawPixel(gx + col, gy + row, true);
-              canvas.setPlaneBit(grayPlane_, gx + col, gy + row, false);
-              if (synthBold) {
-                canvas.drawPixel(gx + col + 1, gy + row, true);
-                canvas.setPlaneBit(grayPlane_, gx + col + 1, gy + row, false);
-              }
-            } else if (a >= 80) {
-              canvas.setPlaneBit(grayPlane_, gx + col, gy + row, true);
+              canvas.drawPixelClearGray(grayPlane_, px, py, true);
+              if (synthBold) canvas.drawPixelClearGray(grayPlane_, px + 1, py, true);
+            } else {
+              canvas.setPlaneBit(grayPlane_, px, py, true);
             }
           }
         }
