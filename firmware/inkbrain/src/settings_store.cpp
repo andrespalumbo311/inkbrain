@@ -19,6 +19,7 @@ void load_ui_prefs(UiPrefs& out) {
   out.uiTheme = prefs.getUChar("ui_theme", 0);
   if (out.uiTheme > 1) out.uiTheme = 0;
   out.blePaired = prefs.getBool("ble_pair", false);
+  out.bleHidAddr = prefs.getString("ble_haddr", "");
   out.unreadRepliesCount = prefs.getInt("ask_unread", 0);
   prefs.end();
 }
@@ -45,6 +46,22 @@ void save_ble_paired_pref(bool paired) {
     prefs.putBool("ble_pair", paired);
     prefs.end();
   }
+}
+
+void save_ble_hid_addr_pref(const String& addr) {
+  Preferences prefs;
+  if (prefs.begin(kUiNamespace, false)) {
+    prefs.putString("ble_haddr", addr);
+    prefs.end();
+  }
+}
+
+String load_ble_hid_addr_pref() {
+  Preferences prefs;
+  if (!prefs.begin(kUiNamespace, true)) return "";
+  String out = prefs.getString("ble_haddr", "");
+  prefs.end();
+  return out;
 }
 
 void save_auto_rotate_pref(bool enabled) {

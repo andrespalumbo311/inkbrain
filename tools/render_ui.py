@@ -86,8 +86,8 @@ def main() -> None:
         subprocess.run([sim_bin, tmp], check=True, env=env)
 
         ppms = sorted(glob.glob(os.path.join(tmp, "*.ppm")))
-        if len(ppms) != 12:
-            raise RuntimeError(f"Expected 12 PPMs, got {len(ppms)}")
+        if len(ppms) != 13:
+            raise RuntimeError(f"Expected 13 PPMs, got {len(ppms)}")
 
         # Clean up legacy *_deck.png duplicates (single canonical theme now)
         for stale in glob.glob(os.path.join(OUT_DIR, "*_deck.png")):

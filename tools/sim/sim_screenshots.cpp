@@ -317,10 +317,26 @@ int main(int argc, char** argv) {
     save_ppm(outDir + "/ui_note_edit.ppm");
   }
 
+
+  // 13. BLE HID PAD (TOUCHPAD + IT KEYBOARD + VOL +/-)
+  {
+    BlePadView pad;
+    pad.connected = true;
+    pad.kbMode = inkbrain::KbMode::LETTERS;
+    pad.shift = inkbrain::ShiftState::OFF;
+    ui_draw_ble_pad_screen(pad);
+    const BlePadLayout PL = BlePadLayout::compute();
+    allCentered &= verify_box_centered("ui_ble_pad", "VOL-", PL.volDownBtn, true);
+    allCentered &= verify_box_centered("ui_ble_pad", "VOL+", PL.volUpBtn, true);
+    allCentered &= verify_box_centered("ui_ble_pad", "SPACE", PL.spaceBtn, true);
+    allCentered &= verify_box_centered("ui_ble_pad", "ENTER", PL.enterBtn, false);
+    save_ppm(outDir + "/ui_ble_pad.ppm");
+  }
+
   if (!allCentered) {
     std::fprintf(stderr, "ERROR: One or more UI buttons failed optical centering assertions!\n");
     return 2;
   }
-  std::printf("RENDERED_12_REAL_FIRMWARE_PPMS (ALL_CENTER_ASSERTIONS_PASS)\n");
+  std::printf("RENDERED_13_REAL_FIRMWARE_PPMS (ALL_CENTER_ASSERTIONS_PASS)\n");
   return 0;
 }

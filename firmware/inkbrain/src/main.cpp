@@ -24,6 +24,10 @@ void execute_power_action(AppContext& ctx, inkbrain::PowerButtonAction action) {
     ctx.hw.usbMsc.end();
     ctx.setState(AppState::HOME);
   }
+  if (ctx.state == AppState::BLE_HID) {
+    stop_ble_hid(ctx);
+    ctx.setState(AppState::HOME);
+  }
   if (action == inkbrain::PowerButtonAction::POWER_OFF) {
     power_off_device(ctx);
   } else {

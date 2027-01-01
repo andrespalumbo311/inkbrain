@@ -24,6 +24,10 @@ void AppContext::setState(AppState next) {
   if (state == next) return;
   if (state == AppState::HOME) rem.notifGesture.reset();
   if (state == AppState::CONTROL_CENTER) sliderGesture.reset();
+  if (state == AppState::BLE_HID && next != AppState::BLE_HID) {
+    bleHid.touchpad.reset();
+    bleHid.touchInPad = false;
+  }
   if (state == AppState::RECORDING && next != AppState::RECORDING) {
     rec.subState = RecSubState::NONE;
   }

@@ -5,3 +5,4 @@
 #include "core/markdown_core.h"
 #include "core/reminders_core.h"
 #include "core/sync_core.h"
+#include "core/hid_core.h"

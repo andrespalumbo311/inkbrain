@@ -8,6 +8,7 @@
 #include "epd_canvas.h"
 #include "ttf_renderer.h"
 #include "ui_icons.h"
+#include "core/fsm_core.h"
 #include "ui_kit.h"
 
 extern EInkDisplay g_display;
@@ -82,33 +83,37 @@ struct CcLayout {
   ui::Rect sliderArea;
   ui::Rect wifiScanTile;
   ui::Rect usbSdTile;
+  ui::Rect blePadTile;
   ui::Rect otaTile;
   ui::Rect appRow;
-  int drawerBottomY = 530;
+  int drawerBottomY = 588;
 
   static CcLayout compute() {
     CcLayout L;
     ui::VStack col(34, ui::Tok::BAR_H + 16, ui::Tok::W - 68, 12);
 
-    auto r1 = ui::hsplit(col.next(74), 2, 12);
+    auto r1 = ui::hsplit(col.next(72), 2, 12);
     L.wifiTile = r1[0];
     L.bleTile  = r1[1];
 
-    auto r2 = ui::hsplit(col.next(74), 3, 10);
+    auto r2 = ui::hsplit(col.next(72), 3, 10);
     L.rotateTile   = r2[0];
     L.textSizeTile = r2[1];
     L.themeTile    = r2[2];
 
     col.space(4);
-    L.sliderArea = col.next(54);
+    L.sliderArea = col.next(52);
     col.space(4);
 
-    auto r3 = ui::hsplit(col.next(66), 3, 10);
+    auto r3 = ui::hsplit(col.next(62), 2, 12);
     L.wifiScanTile = r3[0];
     L.usbSdTile    = r3[1];
-    L.otaTile      = r3[2];
 
-    L.appRow = col.next(66);
+    auto r4 = ui::hsplit(col.next(62), 2, 12);
+    L.blePadTile = r4[0];
+    L.otaTile    = r4[1];
+
+    L.appRow = col.next(62);
     L.drawerBottomY = L.appRow.bottom() + 24;
     return L;
   }
@@ -582,9 +587,10 @@ inline void ui_draw_control_center_screen(const ControlCenterView& v) {
   // Frontlight Pill Slider
   ui_draw_cc_frontlight_slider(L.sliderArea, v.frontlightPct, false);
 
-  // 3-Column Quick Actions
+  // 2x2 Quick Actions
   ui::drawTile(L.wifiScanTile, false, "WI-FI", "Scan net");
   ui::drawTile(L.usbSdTile, false, "USB SD", "Mount PC");
+  ui::drawTile(L.blePadTile, false, "BT PAD", "KB & Mouse");
   ui::drawTile(L.otaTile, false, "OTA", "Update");
 
   // Dynamic Multi-Boot App Slots
@@ -694,3 +700,231 @@ inline void ui_draw_ota_screen(const OtaCardView& info) {
                  "HOME", 2, FontRole::BOLD, ui::Tok::R_CARD, &ICON_AA_ARROW_LEFT_16);
   ui_present_frame(true);
 }
+
+// ============================================================================
+// 8. BLE HID PAD (Split Portrait: Top Bar [Vol -/+] + Touchpad + IT Keyboard)
+// ============================================================================
+struct BlePadView {
+  bool connected = false;
+  inkbrain::KbMode kbMode = inkbrain::KbMode::LETTERS;
+  inkbrain::ShiftState shift = inkbrain::ShiftState::OFF;
+};
+
+struct BlePadLayout {
+  static constexpr int BAR_H = 58;
+  static constexpr int DIV_Y = 404;
+  static constexpr int SCROLL_STRIP_X = 436;
+  static constexpr int KB_START_Y = 414;
+  static constexpr int KB_KEY_W = 40;
+  static constexpr int KB_KEY_H = 70;
+  static constexpr int KB_GAP_X = 4;
+  static constexpr int KB_GAP_Y = 6;
+  static constexpr int KB_SIDE_W = 64;
+  static constexpr int KB_BOT_Y = 720;
+  static constexpr int KB_BOT_H = 64;
+
+  ui::Rect exitBtn{0, 0, 108, BAR_H};
+  ui::Rect volDownBtn{ui::Tok::W - 134, 10, 56, 38};
+  ui::Rect volUpBtn{ui::Tok::W - 70, 10, 56, 38};
+  ui::Rect padZone{0, BAR_H, ui::Tok::W, DIV_Y - BAR_H};
+  ui::Rect kbZone{0, DIV_Y + 2, ui::Tok::W, ui::Tok::H - (DIV_Y + 2)};
+  ui::Rect symBtn{20, KB_BOT_Y, 96, KB_BOT_H};
+  ui::Rect spaceBtn{126, KB_BOT_Y, ui::Tok::W - 252, KB_BOT_H};
+  ui::Rect enterBtn{ui::Tok::W - 116, KB_BOT_Y, 96, KB_BOT_H};
+
+  static BlePadLayout compute() { return {}; }
+};
+
+enum class BlePadKeyKind : uint8_t {
+  NONE = 0,
+  CHAR,
+  BACKSPACE,
+  ENTER,
+  SPACE,
+  SHIFT_TOGGLED,
+  MODE_TOGGLED,
+};
+
+struct BlePadKeyHit {
+  BlePadKeyKind kind = BlePadKeyKind::NONE;
+  char ch = 0;
+};
+
+inline const char* const* ble_pad_kb_rows(inkbrain::KbMode mode, inkbrain::ShiftState shift) {
+  static const char* const kLower[4] = {"1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"};
+  static const char* const kUpper[4] = {"1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"};
+  static const char* const kSyms[4]  = {"!@#$%^&*()", "-/:;\"$&@~|", ".,?!'[]{}", "_+=\\<>`"};
+  if (mode == inkbrain::KbMode::SYMBOLS) return kSyms;
+  return (shift == inkbrain::ShiftState::OFF) ? kLower : kUpper;
+}
+
+inline void ui_draw_ble_pad_bar(bool connected, bool partialWindow = false) {
+  const BlePadLayout L = BlePadLayout::compute();
+  const int w = ui::Tok::W;
+  g_canvas.fillRect(0, 0, w, L.BAR_H, false);
+  ui_clear_gray_rect(0, 0, w, L.BAR_H);
+
+  if (ui::isAstro()) {
+    ui_fill_aa_round_rect_asym(0, 0, w, L.BAR_H, UiRadii::visorBr(24), true);
+  } else {
+    g_canvas.fillRect(0, 0, w, L.BAR_H, true);
+  }
+
+  // Left: exit + live BLE HID status
+  ui::drawTextLeftCenteredY(18, L.BAR_H / 2, 82, "< EXIT", 1, FontRole::MONO, false, false);
+  g_canvas.fillRect(98, 16, 1, L.BAR_H - 32, false);
+
+  const int statusX = 112;
+  if (connected) {
+    ui_fill_aa_round_rect(statusX, L.BAR_H / 2 - 4, 8, 8, 4, false);
+    ui::drawTextLeftCenteredY(statusX + 16, L.BAR_H / 2, L.volDownBtn.x - statusX - 24,
+                              "PAD · CONNECTED", 1, FontRole::MONO, false, false);
+  } else {
+    ui::drawTextLeftCenteredY(statusX, L.BAR_H / 2, L.volDownBtn.x - statusX - 8,
+                              "PAD · PAIRING", 1, FontRole::MONO, false, true);
+  }
+
+  // Right: Volume [-] [+] buttons (matching sketch)
+  ui::drawButton(L.volDownBtn, ui::BtnStyle::FILLED_WHITE, "-", 3, FontRole::BOLD, 8);
+  ui::drawButton(L.volUpBtn, ui::BtnStyle::FILLED_WHITE, "+", 3, FontRole::BOLD, 8);
+
+  if (partialWindow) {
+    g_canvas.displayWindowPortrait(0, 0, w, L.BAR_H + 2);
+    g_display.controllerIdle();
+  }
+}
+
+inline void ui_draw_ble_pad_keyboard(inkbrain::KbMode kbMode, inkbrain::ShiftState shift,
+                                     bool partialWindow = false) {
+  const BlePadLayout L = BlePadLayout::compute();
+  g_canvas.fillRect(0, L.DIV_Y + 2, ui::Tok::W, ui::Tok::H - (L.DIV_Y + 2), false);
+  ui_clear_gray_rect(0, L.DIV_Y + 2, ui::Tok::W, ui::Tok::H - (L.DIV_Y + 2));
+
+  const char* const* rows = ble_pad_kb_rows(kbMode, shift);
+  for (int r = 0; r < 3; ++r) {
+    const int len = static_cast<int>(strlen(rows[r]));
+    const int rowW = len * L.KB_KEY_W + (len - 1) * L.KB_GAP_X;
+    const int rowX = (ui::Tok::W - rowW) / 2;
+    const int y = L.KB_START_Y + r * (L.KB_KEY_H + L.KB_GAP_Y);
+    for (int c = 0; c < len; ++c) {
+      const int x = rowX + c * (L.KB_KEY_W + L.KB_GAP_X);
+      char chStr[2] = {rows[r][c], 0};
+      ui::drawButton({x, y, L.KB_KEY_W, L.KB_KEY_H}, ui::BtnStyle::OUTLINE_1PX, chStr, 3, FontRole::BOLD, 8);
+    }
+  }
+
+  // Row 3: [SHF] [z x c v b n m] [DEL]
+  const int r3Y = L.KB_START_Y + 3 * (L.KB_KEY_H + L.KB_GAP_Y);
+  if (shift == inkbrain::ShiftState::OFF || kbMode == inkbrain::KbMode::SYMBOLS) {
+    ui::drawButton({20, r3Y, L.KB_SIDE_W, L.KB_KEY_H}, ui::BtnStyle::OUTLINE_1PX, "SHF", 1, FontRole::MONO, 8);
+  } else {
+    ui::drawButton({20, r3Y, L.KB_SIDE_W, L.KB_KEY_H}, ui::BtnStyle::FILLED_BLACK,
+                   shift == inkbrain::ShiftState::ONESHOT ? "SHF" : "CAP", 1, FontRole::MONO, 8);
+  }
+
+  const int r3Len = static_cast<int>(strlen(rows[3]));
+  const int r3StartX = 20 + L.KB_SIDE_W + L.KB_GAP_X;
+  for (int c = 0; c < r3Len; ++c) {
+    const int x = r3StartX + c * (L.KB_KEY_W + L.KB_GAP_X);
+    char chStr[2] = {rows[3][c], 0};
+    ui::drawButton({x, r3Y, L.KB_KEY_W, L.KB_KEY_H}, ui::BtnStyle::OUTLINE_1PX, chStr, 3, FontRole::BOLD, 8);
+  }
+
+  const int delX = ui::Tok::W - 20 - L.KB_SIDE_W;
+  ui::drawButton({delX, r3Y, L.KB_SIDE_W, L.KB_KEY_H}, ui::BtnStyle::OUTLINE_1PX, "DEL", 1, FontRole::MONO, 8);
+
+  // Row 4: [#+= / abc] [SPACE] [ENTER]
+  ui::drawButton(L.symBtn, ui::BtnStyle::OUTLINE_1PX,
+                 kbMode == inkbrain::KbMode::LETTERS ? "#+=" : "abc", 2, FontRole::BOLD, 8);
+  ui::drawButton(L.spaceBtn, ui::BtnStyle::OUTLINE_1PX, "SPACE · IT", 1, FontRole::MONO, 8);
+  ui::drawButton(L.enterBtn, ui::BtnStyle::FILLED_BLACK, "ENTER", 1, FontRole::MONO, 8);
+
+  if (partialWindow) {
+    g_canvas.displayWindowPortrait(0, L.DIV_Y + 2, ui::Tok::W, ui::Tok::H - (L.DIV_Y + 2));
+    g_display.controllerIdle();
+  }
+}
+
+inline void ui_draw_ble_pad_screen(const BlePadView& v) {
+  ui_clear_canvas(true);
+  const BlePadLayout L = BlePadLayout::compute();
+
+  ui_draw_ble_pad_bar(v.connected, false);
+
+  // Touchpad matte area + subtle right-edge scroll strip
+  ui_draw_dotted_vline(L.SCROLL_STRIP_X, L.BAR_H + 14, L.DIV_Y - L.BAR_H - 28, true);
+  const ui::Rect mainPad{0, L.BAR_H, L.SCROLL_STRIP_X, L.DIV_Y - L.BAR_H};
+  ui::drawTextCenteredIn({mainPad.x, mainPad.cy() - 22, mainPad.w, 28},
+                         "TOUCHPAD", 2, FontRole::BOLD, true, true);
+  ui::drawTextCenteredIn({mainPad.x, mainPad.cy() + 10, mainPad.w, 22},
+                         "TAP=CLICK · HOLD=R-CLICK", 1, FontRole::MONO, true, true);
+
+  // Scroll strip hints
+  const ui::Rect strip{L.SCROLL_STRIP_X, L.BAR_H, ui::Tok::W - L.SCROLL_STRIP_X, L.DIV_Y - L.BAR_H};
+  ui::drawTextCenteredIn({strip.x, strip.y + 12, strip.w, 24}, "^", 2, FontRole::MONO, true, true);
+  ui::drawTextCenteredIn({strip.x, strip.cy() - 12, strip.w, 24}, "SCR", 1, FontRole::MONO, true, true);
+  ui::drawTextCenteredIn({strip.x, strip.bottom() - 36, strip.w, 24}, "v", 2, FontRole::MONO, true, true);
+
+  // Crisp 2px divider between Touchpad and Keyboard
+  g_canvas.fillRect(0, L.DIV_Y, ui::Tok::W, 2, true);
+
+  ui_draw_ble_pad_keyboard(v.kbMode, v.shift, false);
+  ui_present_frame(false);
+}
+
+inline BlePadKeyHit ble_pad_hit_test_keyboard(int tx, int ty,
+                                              inkbrain::KbMode& kbMode,
+                                              inkbrain::ShiftState& shift) {
+  const BlePadLayout L = BlePadLayout::compute();
+  const char* const* rows = ble_pad_kb_rows(kbMode, shift);
+
+  for (int r = 0; r < 3; ++r) {
+    const int y = L.KB_START_Y + r * (L.KB_KEY_H + L.KB_GAP_Y);
+    if (ty >= y && ty <= y + L.KB_KEY_H) {
+      const int len = static_cast<int>(strlen(rows[r]));
+      const int rowW = len * L.KB_KEY_W + (len - 1) * L.KB_GAP_X;
+      const int rowX = (ui::Tok::W - rowW) / 2;
+      if (tx >= rowX) {
+        const int c = (tx - rowX) / (L.KB_KEY_W + L.KB_GAP_X);
+        const int inKeyX = (tx - rowX) % (L.KB_KEY_W + L.KB_GAP_X);
+        if (c >= 0 && c < len && inKeyX < L.KB_KEY_W) {
+          return {BlePadKeyKind::CHAR, rows[r][c]};
+        }
+      }
+    }
+  }
+
+  const int r3Y = L.KB_START_Y + 3 * (L.KB_KEY_H + L.KB_GAP_Y);
+  if (ty >= r3Y && ty <= r3Y + L.KB_KEY_H) {
+    if (tx >= 20 && tx < 20 + L.KB_SIDE_W) {
+      inkbrain::kb_press_shift(kbMode, shift);
+      return {BlePadKeyKind::SHIFT_TOGGLED, 0};
+    }
+    const int delX = ui::Tok::W - 20 - L.KB_SIDE_W;
+    if (tx >= delX) {
+      return {BlePadKeyKind::BACKSPACE, 0};
+    }
+    const int r3Len = static_cast<int>(strlen(rows[3]));
+    const int r3StartX = 20 + L.KB_SIDE_W + L.KB_GAP_X;
+    if (tx >= r3StartX) {
+      const int c = (tx - r3StartX) / (L.KB_KEY_W + L.KB_GAP_X);
+      const int inKeyX = (tx - r3StartX) % (L.KB_KEY_W + L.KB_GAP_X);
+      if (c >= 0 && c < r3Len && inKeyX < L.KB_KEY_W) {
+        return {BlePadKeyKind::CHAR, rows[3][c]};
+      }
+    }
+  }
+
+  if (L.symBtn.contains(tx, ty)) {
+    inkbrain::kb_toggle_mode(kbMode, shift);
+    return {BlePadKeyKind::MODE_TOGGLED, 0};
+  }
+  if (L.spaceBtn.contains(tx, ty)) {
+    return {BlePadKeyKind::SPACE, ' '};
+  }
+  if (L.enterBtn.contains(tx, ty)) {
+    return {BlePadKeyKind::ENTER, '\n'};
+  }
+  return {};
+}
+

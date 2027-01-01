@@ -27,6 +27,7 @@
 #include "epd_canvas.h"
 #include "md_viewer.h"
 #include "ota_updater.h"
+#include "ble_hid.h"
 #include "settings_store.h"
 #include "text_keyboard.h"
 #include "ttf_renderer.h"
@@ -64,6 +65,7 @@ enum class AppState : uint8_t {
   WIFI_SCAN,
   TEXT_INPUT,
   USB_MSC,
+  BLE_HID,
   OTA_MENU,
 };
 
@@ -72,6 +74,7 @@ inline bool state_allows_inactivity_sleep(AppState s) {
     case AppState::RECORDING:
     case AppState::SYNCING:
     case AppState::USB_MSC:
+    case AppState::BLE_HID:
     case AppState::STATUS_BANNER:
     case AppState::HOME_ASK_TOAST:
     case AppState::ASK_REPLY:
@@ -263,6 +266,18 @@ struct RecordingState {
   }
 };
 
+struct BleHidState {
+  inkbrain::BleHid hid;
+  inkbrain::TouchpadFsm touchpad;
+  inkbrain::KbMode kbMode = inkbrain::KbMode::LETTERS;
+  inkbrain::ShiftState shift = inkbrain::ShiftState::OFF;
+  bool connected = false;
+  bool touchInPad = false;
+  uint8_t mouseButtons = 0;
+  uint8_t hwButtons = 0;
+  uint32_t lastBattNotifyMs = 0;
+};
+
 struct VaultViewState {
   String vaultDir = inkbrain::paths::kVaultRoot;
   std::vector<VaultEntry> vaultEntries;
@@ -291,6 +306,7 @@ struct AppContext {
   VaultViewState vault;
   std::vector<String> scannedSsids;
   KeyboardSession kb;
+  BleHidState bleHid;
   inkbrain::PowerButtonFsm powerBtn;
   inkbrain::OrientationFsm orientation;
   ImuPowerState imuPower = ImuPowerState::UNKNOWN;

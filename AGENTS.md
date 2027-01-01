@@ -22,7 +22,7 @@ pio test -e native                        # host C++20 unit tests (src/core/)
 ```bash
 python3 tools/render_ui.py
 ```
-- Compiles and executes the **real C++ firmware UI headers** (`epd_canvas.h`, `ttf_renderer.h`, `ui_icons.h`, `ui_icons_aa.h`, `ui_kit.h`, `ui_screens.h`, `text_keyboard.h`, `md_viewer.h`) via `tools/sim/sim_screenshots.cpp` + FreeType2 host shims to dump all 12 canonical pixel-for-pixel `480×800` framebuffer PNGs into `docs/screenshots/` and run automated ±2px optical-centering assertions. Visually inspect regenerated PNGs before committing.
+- Compiles and executes the **real C++ firmware UI headers** (`epd_canvas.h`, `ttf_renderer.h`, `ui_icons.h`, `ui_icons_aa.h`, `ui_kit.h`, `ui_screens.h`, `text_keyboard.h`, `md_viewer.h`) via `tools/sim/sim_screenshots.cpp` + FreeType2 host shims to dump all 13 canonical pixel-for-pixel `480×800` framebuffer PNGs into `docs/screenshots/` and run automated ±2px optical-centering assertions. Visually inspect regenerated PNGs before committing.
 
 ### Device Flashing & MicroSD Font Provisioning Checklist
 - **Before flashing / provisioning a PaperMono MicroSD**, always copy the 3 static TTF font files into `/config/` on the MicroSD (staged locally at `/tmp/inkbrain_sd_ready/config/`):

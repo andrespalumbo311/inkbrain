@@ -400,6 +400,95 @@ void test_power_button_startup_guard() {
   TEST_ASSERT_EQUAL(inkbrain::PowerButtonAction::ENTER_SLEEP, fsm.tick(2500));
 }
 
+
+void test_hid_it_keymap_letters_digits_and_symbols() {
+  using namespace inkbrain;
+  auto a = hid_map_char_it('a');
+  TEST_ASSERT_EQUAL_UINT8(kHidModNone, a.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x04, a.key);
+
+  auto Z = hid_map_char_it('Z');
+  TEST_ASSERT_EQUAL_UINT8(kHidModLShift, Z.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x1D, Z.key);
+
+  auto zero = hid_map_char_it('0');
+  TEST_ASSERT_EQUAL_UINT8(kHidModNone, zero.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x27, zero.key);
+
+  auto at = hid_map_char_it('@');
+  TEST_ASSERT_EQUAL_UINT8(kHidModRAlt, at.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x33, at.key);
+
+  auto hash = hid_map_char_it('#');
+  TEST_ASSERT_EQUAL_UINT8(kHidModRAlt, hash.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x34, hash.key);
+
+  auto lbrace = hid_map_char_it('{');
+  TEST_ASSERT_EQUAL_UINT8(kHidModRAlt | kHidModLShift, lbrace.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x2F, lbrace.key);
+
+  auto dash = hid_map_char_it('-');
+  TEST_ASSERT_EQUAL_UINT8(kHidModNone, dash.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x38, dash.key);
+
+  auto slash = hid_map_char_it('/');
+  TEST_ASSERT_EQUAL_UINT8(kHidModLShift, slash.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x24, slash.key);
+
+  auto lt = hid_map_char_it('<');
+  TEST_ASSERT_EQUAL_UINT8(kHidModNone, lt.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x64, lt.key);
+
+  auto bslash = hid_map_char_it('\\');
+  TEST_ASSERT_EQUAL_UINT8(kHidModNone, bslash.mod);
+  TEST_ASSERT_EQUAL_UINT8(0x35, bslash.key);
+
+  const char* syms = "!@#$%^&*()-/:;\"$&@~|.,?!'[]{}_+=\\<>`";
+  for (const char* p = syms; *p; ++p) {
+    TEST_ASSERT_TRUE(hid_map_char_it(*p).valid());
+  }
+}
+
+void test_hid_touchpad_tap_move_drag_longpress_and_scroll() {
+  using namespace inkbrain;
+  TouchpadFsm pad;
+  constexpr int kStripX = 436;
+
+  auto o1 = pad.update(1, 100, 150, 0, 0, kStripX, 1000);
+  TEST_ASSERT_FALSE(o1.leftClick);
+  auto o2 = pad.update(1, 103, 152, 0, 0, kStripX, 1050);
+  TEST_ASSERT_EQUAL_INT8(0, o2.dx);
+  auto o3 = pad.update(0, 0, 0, 0, 0, kStripX, 1100);
+  TEST_ASSERT_TRUE(o3.leftClick);
+  TEST_ASSERT_FALSE(o3.rightClick);
+
+  auto d1 = pad.update(1, 105, 155, 0, 0, kStripX, 1250);
+  TEST_ASSERT_TRUE(d1.leftDown);
+  auto d2 = pad.update(1, 130, 175, 0, 0, kStripX, 1280);
+  TEST_ASSERT_TRUE(d2.leftDown);
+  TEST_ASSERT_TRUE(d2.dx > 25);
+  TEST_ASSERT_TRUE(d2.dy > 20);
+  auto d3 = pad.update(0, 0, 0, 0, 0, kStripX, 1350);
+  TEST_ASSERT_FALSE(d3.leftDown);
+  TEST_ASSERT_FALSE(d3.leftClick);
+
+  pad.update(1, 200, 200, 0, 0, kStripX, 2000);
+  auto lp = pad.update(1, 201, 201, 0, 0, kStripX, 2500);
+  TEST_ASSERT_TRUE(lp.rightClick);
+  auto lpRel = pad.update(0, 0, 0, 0, 0, kStripX, 2600);
+  TEST_ASSERT_FALSE(lpRel.leftClick);
+
+  pad.update(1, 455, 200, 0, 0, kStripX, 3000);
+  auto sc1 = pad.update(1, 455, 150, 0, 0, kStripX, 3050);
+  TEST_ASSERT_EQUAL_INT8(-2, sc1.wheel);
+  TEST_ASSERT_EQUAL_INT8(0, sc1.dx);
+  pad.update(0, 0, 0, 0, 0, kStripX, 3100);
+
+  pad.update(2, 100, 150, 160, 150, kStripX, 4000);
+  auto tf = pad.update(0, 0, 0, 0, 0, kStripX, 4120);
+  TEST_ASSERT_TRUE(tf.rightClick);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_paths_canonical);
@@ -424,5 +513,7 @@ int main() {
   RUN_TEST(test_utf8_rejects_overlong_and_surrogates);
   RUN_TEST(test_ble_protocol_crc32_and_framing);
   RUN_TEST(test_ble_protocol_handshake_paths_and_window);
+  RUN_TEST(test_hid_it_keymap_letters_digits_and_symbols);
+  RUN_TEST(test_hid_touchpad_tap_move_drag_longpress_and_scroll);
   return UNITY_END();
 }

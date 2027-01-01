@@ -15,6 +15,9 @@ void enter_wifi_scan(AppContext& ctx);
 void enter_ota_menu(AppContext& ctx);
 void enter_usb_msc(AppContext& ctx);
 void exit_usb_msc(AppContext& ctx);
+void enter_ble_hid(AppContext& ctx);
+void stop_ble_hid(AppContext& ctx);
+void exit_ble_hid(AppContext& ctx);
 void show_banner_and_return(AppContext& ctx, const char* msg, uint32_t durationMs = 1500,
                             AppState returnState = AppState::HOME);
 void show_banner_and_return_home(AppContext& ctx, const char* msg, uint32_t durationMs = 1500);

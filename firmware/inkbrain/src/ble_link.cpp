@@ -4,12 +4,38 @@
 #include <NimBLEDevice.h>
 
 #include "radio_power_guard.h"
+#include "settings_store.h"
 
 namespace inkbrain {
 
 namespace {
 
+bool has_sync_bond_ignoring_hid(const std::string& hidAddr) {
+  const int n = NimBLEDevice::getNumBonds();
+  for (int i = 0; i < n; ++i) {
+    if (hidAddr.empty() || NimBLEDevice::getBondedAddress(i).toString() != hidAddr) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void delete_sync_bonds_ignoring_hid(const std::string& hidAddr) {
+  if (hidAddr.empty()) {
+    NimBLEDevice::deleteAllBonds();
+    return;
+  }
+  const int n = NimBLEDevice::getNumBonds();
+  for (int i = n - 1; i >= 0; --i) {
+    NimBLEAddress addr = NimBLEDevice::getBondedAddress(i);
+    if (addr.toString() != hidAddr) {
+      NimBLEDevice::deleteBond(addr);
+    }
+  }
+}
+
 struct SharedState {
+  std::string hidBondAddr;
   SemaphoreHandle_t mutex = nullptr;
   bool connected = false;
   uint16_t connHandle = BLE_HS_CONN_HANDLE_NONE;
@@ -61,7 +87,7 @@ class ServerCbs final : public NimBLEServerCallbacks {
   }
 
   uint32_t onPassKeyDisplay() override {
-    if (NimBLEDevice::getNumBonds() > 0) {
+    if (has_sync_bond_ignoring_hid(st_->hidBondAddr)) {
       if (xSemaphoreTake(st_->mutex, pdMS_TO_TICKS(100)) == pdTRUE) {
         st_->pushLinkEventLocked(BleLinkEvent::REJECT_STRANGER);
         xSemaphoreGive(st_->mutex);
@@ -156,7 +182,10 @@ bool BleLink::begin(const char* deviceName) {
   impl_->st.mutex = xSemaphoreCreateMutex();
   if (!impl_->st.mutex) return false;
 
+  String hidSaved = load_ble_hid_addr_pref();
+  impl_->st.hidBondAddr = hidSaved.c_str();
   NimBLEDevice::init(deviceName);
+  NimBLEDevice::setOwnAddrType(BLE_OWN_ADDR_PUBLIC);
   impl_->initialized = true;
   NimBLEDevice::setMTU(517);
   NimBLEDevice::setPower(ESP_PWR_LVL_P9);
@@ -244,11 +273,11 @@ void BleLink::disconnect(uint16_t connHandle) {
 }
 
 bool BleLink::hasBonds() const {
-  return NimBLEDevice::getNumBonds() > 0;
+  return has_sync_bond_ignoring_hid(impl_->st.hidBondAddr);
 }
 
 void BleLink::deleteAllBonds() {
-  NimBLEDevice::deleteAllBonds();
+  delete_sync_bonds_ignoring_hid(impl_->st.hidBondAddr);
 }
 
 }  // namespace inkbrain
@@ -256,7 +285,8 @@ void BleLink::deleteAllBonds() {
 void ble_clear_all_bonds() {
   inkbrain::WifiRadioGuard wifiOff(true);
   wifiOff.teardownNow();
+  String hidSaved = load_ble_hid_addr_pref();
   NimBLEDevice::init(inkbrain::ble::kDeviceName);
-  NimBLEDevice::deleteAllBonds();
+  inkbrain::delete_sync_bonds_ignoring_hid(hidSaved.c_str());
   NimBLEDevice::deinit(true);
 }

@@ -226,6 +226,158 @@ void restore_screen_for_state(AppContext& ctx, AppState target) {
 // ============================================================================
 // Dedicated Per-Screen Tick & Input Handlers
 // ============================================================================
+
+uint32_t tick_ble_hid(AppContext& ctx) {
+  const BlePadLayout L = BlePadLayout::compute();
+  auto& bh = ctx.bleHid;
+
+  inkbrain::BleHidSnapshot snap;
+  bh.hid.poll(snap);
+
+  if (snap.connected != bh.connected) {
+    bh.connected = snap.connected;
+    bh.mouseButtons = 0;
+    bh.hwButtons = 0;
+    bh.touchpad.reset();
+    ui_draw_ble_pad_bar(bh.connected, true);
+  }
+  if (snap.connected && !snap.peerAddr.empty() &&
+      ctx.prefs.bleHidAddr != snap.peerAddr.c_str()) {
+    ctx.prefs.bleHidAddr = snap.peerAddr.c_str();
+    save_ble_hid_addr_pref(ctx.prefs.bleHidAddr);
+  }
+  if (bh.connected && millis() - bh.lastBattNotifyMs >= 60000) {
+    bh.lastBattNotifyMs = millis();
+    bh.hid.setBatteryLevel(static_cast<uint8_t>(std::clamp<int>(ctx.hw.battery.readPercentage(), 0, 100)));
+  }
+
+  // Tactile side buttons: BtnA = Left Mouse, BtnB = Right Mouse (or Unpair HID when disconnected)
+  uint8_t newHwBtns = bh.hwButtons;
+  if (g_input.wasPressed(InputManager::BTN_UP)) newHwBtns |= inkbrain::kHidMouseLeft;
+  if (g_input.wasReleased(InputManager::BTN_UP)) newHwBtns &= static_cast<uint8_t>(~inkbrain::kHidMouseLeft);
+
+  if (bh.connected) {
+    if (g_input.wasPressed(InputManager::BTN_DOWN)) newHwBtns |= inkbrain::kHidMouseRight;
+    if (g_input.wasReleased(InputManager::BTN_DOWN)) newHwBtns &= static_cast<uint8_t>(~inkbrain::kHidMouseRight);
+  } else {
+    newHwBtns &= static_cast<uint8_t>(~inkbrain::kHidMouseRight);
+    if (g_input.wasReleased(InputManager::BTN_DOWN) && !ctx.prefs.bleHidAddr.isEmpty()) {
+      bh.hid.clearHidBond(ctx.prefs.bleHidAddr.c_str());
+      ctx.prefs.bleHidAddr = "";
+      save_ble_hid_addr_pref("");
+      ui_draw_ble_pad_bar(false, true);
+    }
+  }
+  const bool hwBtnChanged = (newHwBtns != bh.hwButtons);
+  bh.hwButtons = newHwBtns;
+
+  // Press edge: route to Top Bar (Exit / Vol -/+), Keyboard, or Touchpad
+  float nx = 0.0f, ny = 0.0f;
+  if (g_input.wasTouchPressedAt(nx, ny)) {
+    ctx.lastActivityMs = millis();
+    int tx = 0, ty = 0;
+    g_canvas.tapToPortrait(nx, ny, tx, ty);
+
+    if (ty < L.BAR_H) {
+      bh.touchInPad = false;
+      if (L.exitBtn.contains(tx, ty)) {
+        exit_ble_hid(ctx);
+        return 20;
+      }
+      if (bh.connected) {
+        if (L.volDownBtn.contains(tx, ty)) {
+          bh.hid.sendConsumerTap(inkbrain::kHidConsumerVolDown);
+        } else if (L.volUpBtn.contains(tx, ty)) {
+          bh.hid.sendConsumerTap(inkbrain::kHidConsumerVolUp);
+        }
+      }
+      return 10;
+    }
+
+    if (ty >= L.DIV_Y) {
+      bh.touchInPad = false;
+      const BlePadKeyHit hit = ble_pad_hit_test_keyboard(tx, ty, bh.kbMode, bh.shift);
+      switch (hit.kind) {
+        case BlePadKeyKind::CHAR:
+          if (bh.connected) bh.hid.sendKeyTap(inkbrain::hid_map_char_it(hit.ch));
+          if (inkbrain::kb_on_char_committed(bh.kbMode, bh.shift)) {
+            ui_draw_ble_pad_keyboard(bh.kbMode, bh.shift, true);
+          }
+          break;
+        case BlePadKeyKind::BACKSPACE:
+          if (bh.connected) bh.hid.sendKeyTap({inkbrain::kHidModNone, inkbrain::kHidKeyBackspace});
+          break;
+        case BlePadKeyKind::ENTER:
+          if (bh.connected) bh.hid.sendKeyTap({inkbrain::kHidModNone, inkbrain::kHidKeyEnter});
+          break;
+        case BlePadKeyKind::SPACE:
+          if (bh.connected) bh.hid.sendKeyTap({inkbrain::kHidModNone, inkbrain::kHidKeySpace});
+          break;
+        case BlePadKeyKind::SHIFT_TOGGLED:
+        case BlePadKeyKind::MODE_TOGGLED:
+          ui_draw_ble_pad_keyboard(bh.kbMode, bh.shift, true);
+          break;
+        case BlePadKeyKind::NONE:
+          break;
+      }
+      return 10;
+    }
+
+    // Touch down inside Touchpad zone
+    bh.touchInPad = true;
+  }
+
+  // Continuous Touchpad polling (~100 Hz)
+  inkbrain::TouchpadOutput padOut{};
+  if (bh.touchInPad) {
+    uint8_t contactCount = 0;
+    int px0 = 0, py0 = 0, px1 = 0, py1 = 0;
+
+    const auto snapTouch = g_input.getTouchSnapshot();
+    if (snapTouch.count >= 2 && snapTouch.points[0].point.valid && snapTouch.points[1].point.valid) {
+      const auto& tc = BoardConfig::ACTIVE.touch;
+      const float rw = (tc.rawMaxX > tc.rawMinX) ? static_cast<float>(tc.rawMaxX - tc.rawMinX) : 1.0f;
+      const float rh = (tc.rawMaxY > tc.rawMinY) ? static_cast<float>(tc.rawMaxY - tc.rawMinY) : 1.0f;
+      g_canvas.tapToPortrait(std::clamp(snapTouch.points[0].point.x / rw, 0.0f, 1.0f),
+                             std::clamp(snapTouch.points[0].point.y / rh, 0.0f, 1.0f), px0, py0);
+      g_canvas.tapToPortrait(std::clamp(snapTouch.points[1].point.x / rw, 0.0f, 1.0f),
+                             std::clamp(snapTouch.points[1].point.y / rh, 0.0f, 1.0f), px1, py1);
+      contactCount = 2;
+    } else if (g_input.isTouchHeldAt(nx, ny)) {
+      g_canvas.tapToPortrait(nx, ny, px0, py0);
+      contactCount = 1;
+    }
+
+    if (contactCount > 0) {
+      ctx.lastActivityMs = millis();
+    } else {
+      bh.touchInPad = false;
+    }
+    padOut = bh.touchpad.update(contactCount, px0, py0, px1, py1, L.SCROLL_STRIP_X, millis());
+  }
+
+  if (bh.connected) {
+    const uint8_t effBtns = static_cast<uint8_t>(bh.hwButtons | (padOut.leftDown ? inkbrain::kHidMouseLeft : 0));
+    const bool btnsChanged = (effBtns != bh.mouseButtons) || hwBtnChanged;
+    if (padOut.dx != 0 || padOut.dy != 0 || padOut.wheel != 0 || btnsChanged) {
+      bh.mouseButtons = effBtns;
+      bh.hid.sendMouseReport(effBtns, padOut.dx, padOut.dy, padOut.wheel);
+    }
+    if (padOut.leftClick) {
+      bh.hid.sendMouseReport(static_cast<uint8_t>(effBtns | inkbrain::kHidMouseLeft), 0, 0, 0);
+      delay(8);
+      bh.hid.sendMouseReport(effBtns, 0, 0, 0);
+    }
+    if (padOut.rightClick) {
+      bh.hid.sendMouseReport(static_cast<uint8_t>(effBtns | inkbrain::kHidMouseRight), 0, 0, 0);
+      delay(8);
+      bh.hid.sendMouseReport(effBtns, 0, 0, 0);
+    }
+  }
+
+  return 10;
+}
+
 uint32_t tick_usb_msc(AppContext& ctx) {
   const UsbMscLayout L = UsbMscLayout::compute();
   float unx = 0.0f, uny = 0.0f;
@@ -461,6 +613,8 @@ void handle_control_center_touch(AppContext& ctx, int tx, int ty) {
     enter_wifi_scan(ctx);
   } else if (L.usbSdTile.contains(tx, ty)) {
     enter_usb_msc(ctx);
+  } else if (L.blePadTile.contains(tx, ty)) {
+    enter_ble_hid(ctx);
   } else if (L.otaTile.contains(tx, ty)) {
     enter_ota_menu(ctx);
   } else if (L.appRow.contains(tx, ty)) {
@@ -896,6 +1050,50 @@ void enter_usb_msc(AppContext& ctx) {
   g_display.controllerIdle();
 }
 
+
+void enter_ble_hid(AppContext& ctx) {
+  auto& bh = ctx.bleHid;
+  bh.touchpad.reset();
+  bh.kbMode = inkbrain::KbMode::LETTERS;
+  bh.shift = inkbrain::ShiftState::OFF;
+  bh.connected = false;
+  bh.touchInPad = false;
+  bh.mouseButtons = 0;
+  bh.hwButtons = 0;
+  bh.lastBattNotifyMs = millis();
+
+  const uint8_t batt = static_cast<uint8_t>(std::clamp<int>(ctx.hw.battery.readPercentage(), 0, 100));
+  if (!bh.hid.begin(batt)) {
+    show_banner_and_return_home(ctx, "BLE Pad start failed!", 1500);
+    return;
+  }
+
+  ctx.setState(AppState::BLE_HID);
+  BlePadView v;
+  v.connected = false;
+  v.kbMode = bh.kbMode;
+  v.shift = bh.shift;
+  ui_draw_ble_pad_screen(v);
+}
+
+void stop_ble_hid(AppContext& ctx) {
+  auto& bh = ctx.bleHid;
+  if (bh.connected && bh.mouseButtons != 0) {
+    bh.hid.sendMouseReport(0, 0, 0, 0);
+  }
+  bh.hid.end();
+  bh.touchpad.reset();
+  bh.connected = false;
+  bh.touchInPad = false;
+  bh.mouseButtons = 0;
+  bh.hwButtons = 0;
+}
+
+void exit_ble_hid(AppContext& ctx) {
+  stop_ble_hid(ctx);
+  enter_home(ctx);
+}
+
 void exit_usb_msc(AppContext& ctx) {
   ctx.hw.usbMsc.end();
   ctx.sdOk = SDCardManager::getInstance().begin();
@@ -933,6 +1131,8 @@ uint32_t screen_tick(AppContext& ctx) {
   switch (ctx.state) {
     case AppState::USB_MSC:
       return tick_usb_msc(ctx);
+    case AppState::BLE_HID:
+      return tick_ble_hid(ctx);
     case AppState::STATUS_BANNER:
       return tick_status_banner(ctx);
     case AppState::HOME_ASK_TOAST:
