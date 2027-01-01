@@ -148,17 +148,11 @@ inline void ui_draw_gray_round_rect(int x, int y, int w, int h, int r, int thick
   int maxR = std::min(w, h) / 2;
   if (r > maxR) r = maxR;
   const float t = static_cast<float>(thickness);
-  // Straight edges
-  for (int k = 0; k < thickness; ++k) {
-    for (int i = r; i < w - r; ++i) {
-      g_canvas.setPlaneBit(gp, x + i, y + k, true);
-      g_canvas.setPlaneBit(gp, x + i, y + h - 1 - k, true);
-    }
-    for (int j = r; j < h - r; ++j) {
-      g_canvas.setPlaneBit(gp, x + k, y + j, true);
-      g_canvas.setPlaneBit(gp, x + w - 1 - k, y + j, true);
-    }
-  }
+  // Straight edges (byte-level)
+  g_canvas.fillPlaneRect(gp, x + r, y, w - 2 * r, thickness, true);
+  g_canvas.fillPlaneRect(gp, x + r, y + h - thickness, w - 2 * r, thickness, true);
+  g_canvas.fillPlaneRect(gp, x, y + r, thickness, h - 2 * r, true);
+  g_canvas.fillPlaneRect(gp, x + w - thickness, y + r, thickness, h - 2 * r, true);
   // Smooth SDF corners (zero double-circle gaps!)
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;
@@ -361,12 +355,10 @@ inline void ui_draw_gray_round_rect_asym(int x, int y, int w, int h, UiRadii r, 
   uint8_t* gp = g_ttf.grayPlane();
   r = ui_clamp_radii(r, w, h);
   const float t = static_cast<float>(thickness);
-  for (int k = 0; k < thickness; ++k) {
-    for (int i = r.tl; i < w - r.tr; ++i) g_canvas.setPlaneBit(gp, x + i, y + k, true);
-    for (int i = r.bl; i < w - r.br; ++i) g_canvas.setPlaneBit(gp, x + i, y + h - 1 - k, true);
-    for (int j = r.tl; j < h - r.bl; ++j) g_canvas.setPlaneBit(gp, x + k, y + j, true);
-    for (int j = r.tr; j < h - r.br; ++j) g_canvas.setPlaneBit(gp, x + w - 1 - k, y + j, true);
-  }
+  g_canvas.fillPlaneRect(gp, x + r.tl, y, w - r.tr - r.tl, thickness, true);
+  g_canvas.fillPlaneRect(gp, x + r.bl, y + h - thickness, w - r.br - r.bl, thickness, true);
+  g_canvas.fillPlaneRect(gp, x, y + r.tl, thickness, h - r.bl - r.tl, true);
+  g_canvas.fillPlaneRect(gp, x + w - thickness, y + r.tr, thickness, h - r.br - r.tr, true);
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;
   const float hx = w * 0.5f;
@@ -574,21 +566,17 @@ inline void ui_draw_thick_round_rect(int x, int y, int w, int h, int r, int thic
     return;
   }
   uint8_t* gp = g_ttf.grayPlane();
-  // Crisp straight edges
-  for (int k = 0; k < thickness; ++k) {
-    for (int i = r; i < w - r; ++i) {
-      g_canvas.drawPixel(x + i, y + k, black);
-      g_canvas.setPlaneBit(gp, x + i, y + k, false);
-      g_canvas.drawPixel(x + i, y + h - 1 - k, black);
-      g_canvas.setPlaneBit(gp, x + i, y + h - 1 - k, false);
+  // Crisp straight edges (byte-level)
+  auto solidEdge = [&](int rx, int ry, int rw, int rh) {
+    if (rw > 0 && rh > 0) {
+      g_canvas.fillRect(rx, ry, rw, rh, black);
+      g_canvas.fillPlaneRect(gp, rx, ry, rw, rh, false);
     }
-    for (int j = r; j < h - r; ++j) {
-      g_canvas.drawPixel(x + k, y + j, black);
-      g_canvas.setPlaneBit(gp, x + k, y + j, false);
-      g_canvas.drawPixel(x + w - 1 - k, y + j, black);
-      g_canvas.setPlaneBit(gp, x + w - 1 - k, y + j, false);
-    }
-  }
+  };
+  solidEdge(x + r, y, w - 2 * r, thickness);
+  solidEdge(x + r, y + h - thickness, w - 2 * r, thickness);
+  solidEdge(x, y + r, thickness, h - 2 * r);
+  solidEdge(x + w - thickness, y + r, thickness, h - 2 * r);
   // Smooth SDF AA corners (zero double-circle notches!)
   const float cx = (w - 1) * 0.5f;
   const float cy = (h - 1) * 0.5f;

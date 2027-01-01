@@ -16,7 +16,7 @@ enum class FontRole : uint8_t {
 
 class TtfMarkdownRenderer {
  public:
-  static constexpr size_t ARENA_BYTES = 64 * 1024;
+  static constexpr size_t ARENA_BYTES = 256 * 1024;
   static constexpr size_t MAX_TTF_BYTES = 4 * 1024 * 1024;
 
   TtfMarkdownRenderer() = default;
